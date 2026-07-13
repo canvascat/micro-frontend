@@ -14,6 +14,7 @@ export interface MicroAppConfig {
   route: string | ((location: Location) => boolean);
   url: string;
   loading?: (show: boolean) => void;
+  error?: (error: unknown) => void;
 }
 
 export class MicroApp {

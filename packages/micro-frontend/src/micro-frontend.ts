@@ -41,36 +41,31 @@ export class MicroFrontend {
     const microApp = new MicroApp(appConfig);
 
     appConfig.loading?.(true);
-    return microApp.load().then(() => {
-      appConfig.loading?.(false);
-
-      const resolve = Promise.resolve();
+    try {
+      await microApp.load();
 
       return {
-        bootstrap: () => resolve,
-        mount: () => {
-          microApp.mount(this.getAppContainer());
-          return resolve;
-        },
-        unmount: () => {
-          microApp.unmount();
-          return resolve;
-        },
+        bootstrap: () => Promise.resolve(),
+        mount: () => Promise.resolve(microApp.mount(this.getAppContainer())),
+        unmount: () => Promise.resolve(microApp.unmount()),
       };
-    });
+    } catch (error) {
+      appConfig.error?.(error);
+      throw error;
+    } finally {
+      appConfig.loading?.(false);
+    }
   }
 
   private getAppContainer() {
-    let container: HTMLElement | null = null;
-
-    if (typeof this.container === "string") {
-      container = document.querySelector(this.container);
-    } else {
-      container = this.container;
+    if (typeof this.container !== "string") {
+      return this.container;
     }
 
+    const selector = this.container;
+    const container = document.querySelector<HTMLElement>(selector);
     if (!container) {
-      throw new Error(`App container not found`);
+      throw new Error(`未找到子应用容器: ${selector}`);
     }
 
     return container;
