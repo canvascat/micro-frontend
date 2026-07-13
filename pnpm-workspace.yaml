@@ -8,6 +8,7 @@ catalogMode: prefer
 catalog:
   "@types/node": ^26
   happy-dom: ^20.10.6
+  lucide: ^1.24.0
   typescript: ^6
   vite: npm:@voidzero-dev/vite-plus-core@0.2.2
   vite-plus: 0.2.2
