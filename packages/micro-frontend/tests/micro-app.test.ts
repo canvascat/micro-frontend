@@ -78,6 +78,15 @@ test("子应用 unmount 失败时仍清理沙箱和宿主节点", async () => {
   expect(host.querySelector("shadow-root")).toBeNull();
 });
 
+test("沙箱 unmount 失败时仍移除宿主节点并传播清理错误", async () => {
+  const cleanupError = new Error("沙箱清理失败");
+  const app = createApp();
+  sandboxContainer.unmount.mockRejectedValueOnce(cleanupError);
+  await app.mount(host);
+  await expect(app.unmount()).rejects.toBe(cleanupError);
+  expect(host.querySelector("shadow-root")).toBeNull();
+});
+
 test("缺少生命周期时记录明确错误并降级为空操作", async () => {
   const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const app = createApp(false);

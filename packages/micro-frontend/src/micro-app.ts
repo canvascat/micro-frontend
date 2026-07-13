@@ -93,8 +93,11 @@ export class MicroApp {
     try {
       await this.getLifeCycles().unmount();
     } finally {
-      await this.sandboxContainer.unmount();
-      this.shadowRootContainer.remove();
+      try {
+        await this.sandboxContainer.unmount();
+      } finally {
+        this.shadowRootContainer.remove();
+      }
     }
   }
 
