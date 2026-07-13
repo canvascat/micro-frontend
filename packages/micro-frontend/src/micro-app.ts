@@ -17,14 +17,14 @@ export interface MicroAppConfig {
   error?: (error: unknown) => void;
 }
 
+const LIFE_CIRCLES_KEY = "micro-app";
+
 export class MicroApp {
   private name: string;
   private url: string;
 
   private sandboxContainer!: ReturnType<typeof createSandboxContainer>;
   private shadowRootContainer: HTMLElement;
-
-  private lifeCirclesKey = "micro-app";
 
   constructor(appConfig: Pick<MicroAppConfig, "name" | "url">) {
     const { name, url } = appConfig;
@@ -136,7 +136,7 @@ export class MicroApp {
   };
 
   private getLifeCycles = () => {
-    const lifeCycles = (this.sandboxContainer.instance.globalThis as any)[this.lifeCirclesKey] as
+    const lifeCycles = (this.sandboxContainer.instance.globalThis as any)[LIFE_CIRCLES_KEY] as
       | Partial<MicroAppLifecycle>
       | undefined;
 
@@ -149,4 +149,8 @@ export class MicroApp {
     const { mount = noop, unmount = noop } = lifeCycles ?? {};
     return { mount, unmount };
   };
+}
+
+export function defineMicroAppLifecycle(options: MicroAppLifecycle) {
+  Object.assign(globalThis, { [LIFE_CIRCLES_KEY]: options });
 }

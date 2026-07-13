@@ -1,4 +1,4 @@
-import { isFunction, noop } from "lodash-es";
+import { isFunction, noop } from "es-toolkit";
 
 declare global {
   interface Window {

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp preview",
+    "dev": "vp dev",
+    "preview": "vp preview",
     "build": "tsc --noEmit && vp build",
     "check": "vp check"
   },

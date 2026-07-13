@@ -6,6 +6,7 @@ import * as runtime from "../src/index.ts";
 test("只暴露批准的公共 API", () => {
   expect(Object.keys(runtime).sort()).toEqual([
     "MicroFrontend",
+    "defineMicroAppLifecycle",
     "getGlobalData",
     "publishEvent",
     "setGlobalData",

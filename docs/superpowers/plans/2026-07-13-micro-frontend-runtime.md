@@ -6,14 +6,14 @@
 
 **架构：** 采用兼容优先的整体迁移，将 `qt-base/src/micro-frontend` 作为运行时基线，只切断 `qt-base/core` 类型依赖并进行设计规范中批准的可靠性修正。主应用和子应用均使用原生 TypeScript；子应用构建为 `micro-app` UMD/IIFE 全局协议，主应用通过 single-spa 和完整 HTML 地址加载它。
 
-**技术栈：** Vite+ 0.2.2、TypeScript、Vitest、happy-dom、single-spa、lodash-es、Lucide、原生 HTML/CSS。
+**技术栈：** Vite+ 0.2.2、TypeScript、Vitest、happy-dom、single-spa、es-toolkit、Lucide、原生 HTML/CSS。
 
 ## 全局约束
 
 - Node.js 版本必须满足 `>=22.18.0`，包管理器使用 pnpm `11.12.0`，所有操作通过 `vp` 执行。
 - 正式包名固定为 `micro-frontend`，根私有包名固定为 `micro-frontend-workspace`。
-- 新包不得导入 `qt-base`，直接运行时依赖仅包含 `single-spa` 和 `lodash-es`。
-- 公共 API 只包含 `MicroFrontend`、`MicroAppConfig`、`setGlobalData()`、`getGlobalData()`、`publishEvent()`、`subscribeEvent()`。
+- 新包不得导入 `qt-base`，直接运行时依赖仅包含 `single-spa` 和 `es-toolkit`。
+- 公共 API 只包含 `MicroFrontend`、`MicroAppConfig`、`defineMicroAppLifecycle()`、`setGlobalData()`、`getGlobalData()`、`publishEvent()`、`subscribeEvent()`。
 - `MicroApp`、`Sandbox`、加载器、patcher、membrane 和常量保持内部可见。
 - 保持完整 HTML 入口、Shadow DOM、`micro-app` 全局对象和 Hash 路由契约。
 - 运行时行为修改必须遵循测试驱动开发：先看到测试因目标行为缺失而失败，再写最小实现。
@@ -152,11 +152,10 @@ micro-frontend/
       "prepublishOnly": "vp run build"
     },
     "dependencies": {
-      "lodash-es": "^4.17.21",
+      "es-toolkit": "^1.49.0",
       "single-spa": "^5.9.4"
     },
     "devDependencies": {
-      "@types/lodash-es": "^4.17.12",
       "@types/node": "catalog:",
       "typescript": "catalog:",
       "vite": "catalog:",
@@ -222,7 +221,7 @@ micro-frontend/
 **接口：**
 
 - 输入：`qt-base` 标签 `v3.4.11` 下的 `src/micro-frontend/**`。
-- 输出：包级公共 API，以及 `setGlobalData<T>()`、`getGlobalData<T>()`、`publishEvent<T>()`、`subscribeEvent<T>()`。
+- 输出：包级公共 API，以及 `defineMicroAppLifecycle()`、`setGlobalData<T>()`、`getGlobalData<T>()`、`publishEvent<T>()`、`subscribeEvent<T>()`。
 
 - [ ] **步骤 1：先写公共 API 和通信桥测试**
 
@@ -235,6 +234,7 @@ micro-frontend/
   test("只暴露批准的公共 API", () => {
     expect(Object.keys(runtime).sort()).toEqual([
       "MicroFrontend",
+      "defineMicroAppLifecycle",
       "getGlobalData",
       "publishEvent",
       "setGlobalData",
@@ -775,7 +775,7 @@ micro-frontend/
 **接口：**
 
 - 输入：共享数据键 `demo.profile`，主应用事件 `demo.host-message`。
-- 输出：全局 `window["micro-app"] = { mount, unmount }`；子应用事件 `demo.child-message` 和 `demo.lifecycle`。
+- 输出：通过 `defineMicroAppLifecycle({ mount, unmount })` 注册生命周期；子应用事件 `demo.child-message` 和 `demo.lifecycle`。
 
 - [ ] **步骤 1：先定义可构建契约并确认缺失失败**
 
@@ -848,7 +848,12 @@ micro-frontend/
 
   ```ts
   import { createIcons, Minus, Plus, Send } from "lucide";
-  import { getGlobalData, publishEvent, subscribeEvent } from "micro-frontend";
+  import {
+    defineMicroAppLifecycle,
+    getGlobalData,
+    publishEvent,
+    subscribeEvent,
+  } from "micro-frontend";
   import "./style.css";
 
   type Profile = { name: string; role: string };
@@ -930,7 +935,7 @@ micro-frontend/
     });
   }
 
-  export async function mount(): Promise<void> {
+  async function mount(): Promise<void> {
     unsubscribeHostMessage?.();
     disposers.splice(0).forEach((dispose) => dispose());
     render();
@@ -941,7 +946,7 @@ micro-frontend/
     publishEvent("demo.lifecycle", { state: "mounted" });
   }
 
-  export async function unmount(): Promise<void> {
+  async function unmount(): Promise<void> {
     unsubscribeHostMessage?.();
     unsubscribeHostMessage = undefined;
     disposers.splice(0).forEach((dispose) => dispose());
@@ -949,9 +954,7 @@ micro-frontend/
     publishEvent("demo.lifecycle", { state: "unmounted" });
   }
 
-  (window as Window & { "micro-app"?: { mount: typeof mount; unmount: typeof unmount } })[
-    "micro-app"
-  ] = { mount, unmount };
+  defineMicroAppLifecycle({ mount, unmount });
   ```
 
 - [ ] **步骤 4：完成样式并验证构建产物契约**
@@ -1245,6 +1248,7 @@ micro-frontend/
   ```ts
   import {
     MicroFrontend,
+    defineMicroAppLifecycle,
     getGlobalData,
     publishEvent,
     setGlobalData,
@@ -1253,7 +1257,7 @@ micro-frontend/
   import type { MicroAppConfig } from "micro-frontend";
   ```
 
-  并说明 HTML 入口、`micro-app` 生命周期、Hash 路由、相对资源、加载/错误回调和取消订阅。根 README 使用中文说明 `vp install`、`vp run dev`、`vp run ready`，以及两个本地端口。
+  并说明 HTML 入口、`defineMicroAppLifecycle()` / `micro-app` 生命周期、Hash 路由、相对资源、加载/错误回调和取消订阅。根 README 使用中文说明 `vp install`、`vp run dev`、`vp run ready`，以及两个本地端口。
 
 - [ ] **步骤 2：运行完整自动验证**
 

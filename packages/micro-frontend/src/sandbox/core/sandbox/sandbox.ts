@@ -1,5 +1,5 @@
 import { hasOwnProperty } from "../../shared";
-import { without } from "lodash-es";
+import { without } from "es-toolkit";
 import { Compartment } from "../compartment";
 import { globalsInES2015 } from "./global";
 import type { Endowments } from "../membrane";

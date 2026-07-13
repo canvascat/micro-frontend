@@ -1,5 +1,5 @@
 import { SandboxError } from "../../shared";
-import type { noop } from "lodash-es";
+import type { noop } from "es-toolkit";
 import { nativeDocument, nativeWindow } from "../../global";
 import { rebindTarget2Fn } from "../../core/membrane/util";
 import type { Sandbox } from "../../core/sandbox";

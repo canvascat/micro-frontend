@@ -1,4 +1,4 @@
-import { once } from "lodash-es";
+import { once } from "es-toolkit";
 import { LRUCache } from "./mini-lru-cache";
 
 type Fetch = typeof window.fetch;

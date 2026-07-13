@@ -51,7 +51,7 @@ micro-frontend/
 直接运行时依赖与现有实现保持一致：
 
 - `single-spa`
-- `lodash-es`
+- `es-toolkit`
 
 现有代码中来自 `qt-base/core` 的 `EventHandler` 改为包内函数类型。新包不得导入任何其他 `qt-base` 模块。
 
@@ -60,7 +60,13 @@ micro-frontend/
 ```ts
 export { MicroFrontend } from "micro-frontend";
 export type { MicroAppConfig } from "micro-frontend";
-export { setGlobalData, getGlobalData, publishEvent, subscribeEvent } from "micro-frontend";
+export {
+  defineMicroAppLifecycle,
+  setGlobalData,
+  getGlobalData,
+  publishEvent,
+  subscribeEvent,
+} from "micro-frontend";
 ```
 
 `MicroApp`、`Sandbox`、加载器内部实现、patcher、membrane 和常量均保持内部可见。包导出配置不得暴露内部路径。
@@ -69,13 +75,15 @@ export { setGlobalData, getGlobalData, publishEvent, subscribeEvent } from "micr
 
 主应用注册的是子应用完整 HTML 入口地址，而不是 JavaScript 入口地址。运行时拉取 HTML，基于子应用部署地址解析并加载其中的样式和脚本，然后将生成的文档挂载到开放模式的 Shadow DOM 中。
 
-子应用构建产物暴露名为 `micro-app` 的 UMD 全局对象，并提供以下生命周期：
+子应用构建产物通过 `defineMicroAppLifecycle()` 注册生命周期；运行时仍从沙箱全局对象上的 `micro-app` 键解析：
 
 ```ts
 interface MicroAppLifecycle {
   mount(): void | Promise<void>;
   unmount(): void | Promise<void>;
 }
+
+defineMicroAppLifecycle({ mount, unmount });
 ```
 
 运行时同时支持同步和异步生命周期。在 single-spa 对应生命周期完成之前，运行时必须等待子应用生命周期和沙箱状态切换完成。
@@ -125,7 +133,7 @@ interface MicroAppConfig {
 
 ## 基础子应用
 
-`apps/subapp-basic` 是不依赖前端框架的 TypeScript 应用。其构建产物包含完整的 `index.html`，以及符合现有协议的经典单文件 UMD/IIFE 兼容脚本；该脚本设置运行时所需的 `micro-app` 生命周期全局对象。
+`apps/subapp-basic` 是不依赖前端框架的 TypeScript 应用。其构建产物包含完整的 `index.html`，以及符合现有协议的经典单文件 UMD/IIFE 兼容脚本；该脚本通过 `defineMicroAppLifecycle()` 注册运行时所需的生命周期。
 
 挂载时，子应用在自身 HTML 入口提供的 body 中渲染界面，读取当前共享数据，并订阅主应用事件。界面展示挂载状态和收到的数据，包含一个小型本地计数器，并可向主应用发布事件。
 

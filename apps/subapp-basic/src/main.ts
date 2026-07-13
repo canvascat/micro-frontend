@@ -1,5 +1,10 @@
 import { createIcons, Minus, Plus, Send } from "lucide";
-import { getGlobalData, publishEvent, subscribeEvent } from "micro-frontend";
+import {
+  defineMicroAppLifecycle,
+  getGlobalData,
+  publishEvent,
+  subscribeEvent,
+} from "micro-frontend";
 import "./style.css";
 
 type Profile = { name: string; role: string };
@@ -81,7 +86,7 @@ function render(): void {
   });
 }
 
-export async function mount(): Promise<void> {
+async function mount(): Promise<void> {
   unsubscribeHostMessage?.();
   disposers.splice(0).forEach((dispose) => dispose());
   render();
@@ -92,7 +97,7 @@ export async function mount(): Promise<void> {
   publishEvent("demo.lifecycle", { state: "mounted" });
 }
 
-export async function unmount(): Promise<void> {
+async function unmount(): Promise<void> {
   unsubscribeHostMessage?.();
   unsubscribeHostMessage = undefined;
   disposers.splice(0).forEach((dispose) => dispose());
@@ -100,6 +105,4 @@ export async function unmount(): Promise<void> {
   publishEvent("demo.lifecycle", { state: "unmounted" });
 }
 
-(window as Window & { "micro-app"?: { mount: typeof mount; unmount: typeof unmount } })[
-  "micro-app"
-] = { mount, unmount };
+defineMicroAppLifecycle({ mount, unmount });

@@ -7,6 +7,7 @@
 ```ts
 import {
   MicroFrontend,
+  defineMicroAppLifecycle,
   getGlobalData,
   publishEvent,
   setGlobalData,
@@ -54,9 +55,11 @@ runtime.start();
 
 ## micro-app 生命周期
 
-子应用脚本必须在沙箱全局对象上提供名为 `micro-app` 的 `mount()` 和 `unmount()`：
+子应用脚本应通过 `defineMicroAppLifecycle()` 注册 `mount()` 和 `unmount()`。该辅助函数会把生命周期写入沙箱全局对象上的 `micro-app` 键，供运行时解析：
 
 ```ts
+import { defineMicroAppLifecycle } from "micro-frontend";
+
 async function mount(): Promise<void> {
   // 渲染界面、读取共享数据，并注册本次挂载所需的监听器。
 }
@@ -65,11 +68,7 @@ async function unmount(): Promise<void> {
   // 移除监听器、计时器和其他副作用，并清空子应用内容。
 }
 
-(
-  window as Window & {
-    "micro-app"?: { mount: typeof mount; unmount: typeof unmount };
-  }
-)["micro-app"] = { mount, unmount };
+defineMicroAppLifecycle({ mount, unmount });
 ```
 
 运行时首次激活路由时加载 HTML 和脚本，再调用 `mount()`；路由失活时调用 `unmount()` 并移除 Shadow DOM 容器。重新进入路由会再次调用 `mount()`，因此所有挂载期副作用都必须在 `unmount()` 中对称清理。

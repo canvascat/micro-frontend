@@ -6,6 +6,7 @@
 
 - `MicroFrontend`
 - `MicroAppConfig`
+- `defineMicroAppLifecycle()`
 - `setGlobalData()` / `getGlobalData()`
 - `publishEvent()` / `subscribeEvent()`
 - `Sandbox`
@@ -119,7 +120,13 @@ micro-frontend/
 ```ts
 export { MicroFrontend } from "micro-frontend";
 export type { MicroAppConfig } from "micro-frontend";
-export { setGlobalData, getGlobalData, publishEvent, subscribeEvent } from "micro-frontend";
+export {
+  defineMicroAppLifecycle,
+  setGlobalData,
+  getGlobalData,
+  publishEvent,
+  subscribeEvent,
+} from "micro-frontend";
 ```
 
 `Sandbox` 是否作为正式 API 暴露，建议暂时保守处理：
