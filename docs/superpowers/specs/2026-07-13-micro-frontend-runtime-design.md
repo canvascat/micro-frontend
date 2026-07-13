@@ -1,21 +1,21 @@
-# Micro-Frontend Runtime Extraction Design
+# 微前端运行时拆包设计
 
-## Context
+## 背景
 
-The existing runtime lives in `qt-base/src/micro-frontend`. It contains 55 source files and approximately 3,400 lines covering application registration, HTML entry loading, Shadow DOM mounting, sandboxing, shared data, and global events.
+现有运行时位于 `qt-base/src/micro-frontend`，包含 55 个源文件，约 3,400 行代码，覆盖子应用注册、HTML 入口加载、Shadow DOM 挂载、沙箱、共享数据和全局事件。
 
-The production consumers establish the compatibility target:
+生产环境中的现有消费者构成了本次拆包的兼容目标：
 
-- `platform` registers complete child application `index.html` URLs with hash-based activation functions.
-- `system` is built as a UMD library named `micro-app` and exposes `mount()` and `unmount()`.
-- Shared data is stored on the native window.
-- Cross-application notifications use native-window custom events.
+- `platform` 使用基于 Hash 的激活函数注册完整的子应用 `index.html` 地址。
+- `system` 构建为名为 `micro-app` 的 UMD 类库，并暴露 `mount()` 和 `unmount()`。
+- 共享数据存储在原生 `window` 上。
+- 跨应用通知通过原生 `window` 上的自定义事件传递。
 
-The current workspace is a new Vite+ monorepo. Its generated `apps/website` and `packages/utils` projects are disposable starter content and will be removed.
+当前工作区是新建的 Vite+ monorepo。自动生成的 `apps/website` 和 `packages/utils` 是无用的模板内容，本次将予以删除。
 
-## Scope
+## 范围
 
-The first delivery creates an independently buildable runtime and two basic applications:
+第一轮交付包含一个可独立构建的运行时包和两个基础应用：
 
 ```text
 micro-frontend/
@@ -26,36 +26,36 @@ micro-frontend/
     micro-frontend/
 ```
 
-This delivery must demonstrate registration, hash-route activation, HTML entry loading, mounting, unmounting, shared data, bidirectional events, loading state, and load failure state.
+本轮必须演示子应用注册、Hash 路由激活、HTML 入口加载、挂载、卸载、共享数据、双向事件、加载状态和加载失败状态。
 
-The `host-platform-like` and `subapp-system-like` applications, production repository migrations, registry publication, and non-micro-frontend `qt-base` capabilities are outside this delivery.
+`host-platform-like`、`subapp-system-like`、生产仓库迁移、软件包仓库发布和 `qt-base` 中非微前端能力均不属于本轮范围。
 
-## Selected Approach
+## 选定方案
 
-Use a compatibility-first extraction. Migrate the existing runtime as a unit instead of rewriting a reduced loader or publishing an adapter around `@qt/base`.
+采用兼容优先的整体迁移方案。将现有运行时作为一个完整单元迁移，不重写精简版加载器，也不发布依赖 `@qt/base` 的适配层。
 
-This approach preserves the behavior relied on by `platform` and `system`. The extraction may make narrowly scoped, backward-compatible reliability changes, but it will not replace the current protocol, Shadow DOM model, sandbox design, or hash-routing convention.
+该方案保留 `platform` 和 `system` 依赖的行为。拆包过程中可以进行范围严格受限、向后兼容的可靠性修正，但不替换现有运行协议、Shadow DOM 模型、沙箱设计或 Hash 路由约定。
 
-## Workspace Design
+## 工作区设计
 
-The root private package will be renamed from `micro-frontend` to `micro-frontend-workspace`, preventing a workspace package-name collision.
+根私有包从 `micro-frontend` 改名为 `micro-frontend-workspace`，避免与工作区内的正式包重名。
 
-The generated `apps/website` and `packages/utils` directories will be deleted. Root scripts and Vite+ tasks will cover the new package and applications, including a command that starts both basic applications for local integration testing.
+删除自动生成的 `apps/website` 和 `packages/utils`。根目录脚本和 Vite+ 任务覆盖新的运行时包和示例应用，并提供同时启动两个基础应用的本地集成调试命令。
 
-The project continues to use Vite+ commands for installation, formatting, linting, type checking, testing, building, and development.
+项目继续统一使用 Vite+ 完成依赖安装、格式化、Lint、类型检查、测试、构建和开发服务启动。
 
-## Runtime Package
+## 运行时包
 
-`packages/micro-frontend` declares the unscoped package name `micro-frontend`.
+`packages/micro-frontend` 使用不带命名空间的包名 `micro-frontend`。
 
-Its direct runtime dependencies are the dependencies already used by the extracted implementation:
+直接运行时依赖与现有实现保持一致：
 
 - `single-spa`
 - `lodash-es`
 
-The existing `EventHandler` import from `qt-base/core` becomes a package-local function type. No other `qt-base` module may be imported by the new package.
+现有代码中来自 `qt-base/core` 的 `EventHandler` 改为包内函数类型。新包不得导入任何其他 `qt-base` 模块。
 
-The public entry point exports only:
+公共入口只导出：
 
 ```ts
 export { MicroFrontend } from "micro-frontend";
@@ -63,13 +63,13 @@ export type { MicroAppConfig } from "micro-frontend";
 export { setGlobalData, getGlobalData, publishEvent, subscribeEvent } from "micro-frontend";
 ```
 
-`MicroApp`, `Sandbox`, loader internals, patchers, membrane implementation, and constants remain internal. Package exports must not expose internal paths.
+`MicroApp`、`Sandbox`、加载器内部实现、patcher、membrane 和常量均保持内部可见。包导出配置不得暴露内部路径。
 
-## Runtime Contract
+## 运行契约
 
-The host registers a child application's complete HTML entry URL, not a JavaScript entry URL. The runtime fetches that HTML, resolves and fetches its styles and scripts relative to the child deployment URL, and mounts the resulting document inside an open Shadow DOM.
+主应用注册的是子应用完整 HTML 入口地址，而不是 JavaScript 入口地址。运行时拉取 HTML，基于子应用部署地址解析并加载其中的样式和脚本，然后将生成的文档挂载到开放模式的 Shadow DOM 中。
 
-The child bundle exposes a UMD global named `micro-app` with these lifecycle methods:
+子应用构建产物暴露名为 `micro-app` 的 UMD 全局对象，并提供以下生命周期：
 
 ```ts
 interface MicroAppLifecycle {
@@ -78,9 +78,9 @@ interface MicroAppLifecycle {
 }
 ```
 
-The runtime accepts both synchronous and asynchronous lifecycle implementations. It waits for lifecycle and sandbox transitions before resolving the corresponding single-spa lifecycle.
+运行时同时支持同步和异步生命周期。在 single-spa 对应生命周期完成之前，运行时必须等待子应用生命周期和沙箱状态切换完成。
 
-`MicroAppConfig` preserves its existing fields and adds one optional, backward-compatible error callback:
+`MicroAppConfig` 保留现有字段，并增加一个可选且向后兼容的错误回调：
 
 ```ts
 interface MicroAppConfig {
@@ -92,80 +92,80 @@ interface MicroAppConfig {
 }
 ```
 
-The runtime calls `error()` when loading fails and then rethrows the same failure to single-spa.
+加载失败时，运行时先调用 `error()`，再将同一个错误重新抛给 single-spa。
 
-Shared data remains keyed state on the native window. Events remain `CustomEvent` instances dispatched on the native window. `subscribeEvent()` returns an unsubscribe function.
+共享数据继续使用原生 `window` 上的键值状态。事件继续使用原生 `window` 上派发的 `CustomEvent`。`subscribeEvent()` 返回取消订阅函数。
 
-## Compatibility-Safe Reliability Changes
+## 兼容性可靠性修正
 
-The extraction includes the following targeted corrections:
+拆包同时包含以下有针对性的修正：
 
-- The optional loading callback receives `false` after either successful or failed loading.
-- HTML, stylesheet, and script requests reject non-successful HTTP responses with the resource URL in the error.
-- Single-spa lifecycle functions wait for sandbox and child lifecycle promises.
-- Missing `mount()` or `unmount()` keeps the existing no-op fallback so one invalid child does not block other applications, while logging a precise error.
-- Unmount waits for lifecycle completion, removes the Shadow DOM host, and releases sandbox-managed listeners, timers, and document patches.
+- 无论加载成功还是失败，可选的 loading 回调最终都收到 `false`。
+- HTML、样式表和脚本请求遇到非成功 HTTP 状态时抛出包含资源 URL 的错误。
+- single-spa 生命周期等待沙箱和子应用生命周期 Promise 完成。
+- 缺少 `mount()` 或 `unmount()` 时，保留现有空操作降级行为，避免一个无效子应用阻塞其他应用，同时输出明确错误。
+- 卸载过程等待生命周期完成、移除 Shadow DOM 宿主，并释放沙箱管理的监听器、定时器和 document patch。
 
-No new retry policy, prefetching, caching API, application props protocol, or history-routing mode is introduced.
+本轮不新增重试策略、预加载、缓存 API、应用 props 协议或 History 路由模式。
 
-## Basic Host Application
+## 基础主应用
 
-`apps/host-basic` is a framework-free TypeScript application. It imports the workspace `micro-frontend` package and registers `subapp-basic` under a hash route such as `#/app/basic`.
+`apps/host-basic` 是不依赖前端框架的 TypeScript 应用。它导入工作区中的 `micro-frontend` 包，并在类似 `#/app/basic` 的 Hash 路由下注册 `subapp-basic`。
 
-The host interface is a restrained operational surface containing:
+主应用界面采用克制的工具型布局，包含：
 
-- Navigation between the host home route and child route.
-- Child loading, mounted, unmounted, and failed status.
-- A shared-data editor that writes a small typed example object.
-- A command that publishes a host-to-child event.
-- A chronological event log for child-to-host messages.
-- A stable child application mount region.
+- 主应用首页路由和子应用路由之间的导航。
+- 子应用加载中、已挂载、已卸载和失败状态。
+- 用于写入小型强类型示例对象的共享数据编辑器。
+- 用于发送主应用到子应用事件的操作命令。
+- 展示子应用到主应用消息的时间顺序事件日志。
+- 尺寸稳定的子应用挂载区域。
 
-The child HTML URL is configurable through a Vite environment variable and has a local-development default.
+子应用 HTML 地址通过 Vite 环境变量配置，并提供本地开发默认值。
 
-## Basic Child Application
+## 基础子应用
 
-`apps/subapp-basic` is a framework-free TypeScript application. Its build produces a complete `index.html` and a classic single-file UMD/IIFE-compatible script that assigns the `micro-app` lifecycle global expected by the existing runtime.
+`apps/subapp-basic` 是不依赖前端框架的 TypeScript 应用。其构建产物包含完整的 `index.html`，以及符合现有协议的经典单文件 UMD/IIFE 兼容脚本；该脚本设置运行时所需的 `micro-app` 生命周期全局对象。
 
-On mount, the child renders its view into the body supplied by its own HTML entry, reads current shared data, and subscribes to host events. It shows its mount state and received payload, includes a small local counter, and can publish a child-to-host event.
+挂载时，子应用在自身 HTML 入口提供的 body 中渲染界面，读取当前共享数据，并订阅主应用事件。界面展示挂载状态和收到的数据，包含一个小型本地计数器，并可向主应用发布事件。
 
-On unmount, it removes event subscriptions and application-owned listeners and clears rendered state. Remounting must not duplicate subscriptions or UI.
+卸载时，子应用移除事件订阅和自身注册的监听器，并清空渲染状态。重新挂载不得产生重复订阅或重复 UI。
 
-Both applications use Lucide icons for familiar actions and maintain fixed control dimensions so loading and dynamic content do not shift the layout.
+两个应用对常见操作统一使用 Lucide 图标，并为控件设置稳定尺寸，避免加载状态和动态内容导致布局跳动。
 
-## Data And Event Flow
+## 数据与事件流程
 
-1. The host initializes shared data and event subscriptions.
-2. The host registers the child HTML URL and starts `MicroFrontend`.
-3. A hash change activates the registered single-spa application.
-4. The runtime fetches HTML and referenced resources, creates the Shadow DOM document, creates the sandbox, and evaluates scripts.
-5. The runtime resolves `micro-app` from sandbox global state and invokes `mount()`.
-6. Host and child exchange keyed data through the native-window data store and notifications through native-window custom events.
-7. Leaving the route invokes `unmount()`, releases side effects, and removes the child Shadow DOM host.
+1. 主应用初始化共享数据和事件订阅。
+2. 主应用注册子应用 HTML 地址并启动 `MicroFrontend`。
+3. Hash 变化激活已注册的 single-spa 应用。
+4. 运行时拉取 HTML 和引用资源，创建 Shadow DOM 文档和沙箱，并执行脚本。
+5. 运行时从沙箱全局状态解析 `micro-app`，然后调用 `mount()`。
+6. 主子应用通过原生 `window` 数据存储交换键值数据，通过原生 `window` 自定义事件发送通知。
+7. 离开子应用路由时调用 `unmount()`，释放副作用并移除子应用 Shadow DOM 宿主。
 
-## Error Handling
+## 错误处理
 
-Loading failures are surfaced to single-spa and displayed by the host as a compact failure state. Error messages identify whether the HTML entry, stylesheet, script, container, document structure, or lifecycle contract failed.
+加载失败会继续传递给 single-spa，同时由主应用展示紧凑的失败状态。错误信息需要明确指出失败来源是 HTML 入口、样式表、脚本、容器、文档结构还是生命周期契约。
 
-The host remains usable after a child failure. Returning to the child route may attempt loading again according to single-spa's application status behavior; this delivery does not add an independent retry state machine.
+子应用加载失败后，主应用仍可继续使用。再次进入子应用路由时，是否重新尝试加载遵循 single-spa 的应用状态行为；本轮不额外实现独立的重试状态机。
 
-Communication handlers are responsible for their own domain errors. Publishing an event with no subscribers remains a valid no-op.
+通信处理函数自行负责领域错误。没有订阅者时发布事件仍是合法的空操作。
 
-## Testing Strategy
+## 测试策略
 
-Implementation follows test-driven development for runtime behavior.
+运行时行为采用测试驱动开发。
 
-Unit and DOM tests cover:
+单元测试和 DOM 测试覆盖：
 
-- Setting, replacing, and reading shared data.
-- Publishing, subscribing, payload delivery, and unsubscribe behavior.
-- HTML parsing, relative resource resolution, inline resources, and failed HTTP responses.
-- Duplicate application registration, start idempotence, and missing host containers.
-- Synchronous and asynchronous mount and unmount behavior.
-- Loading callback reset on success and failure.
-- Side-effect cleanup and safe remount behavior.
+- 设置、覆盖和读取共享数据。
+- 事件发布、订阅、载荷传递和取消订阅。
+- HTML 解析、相对资源解析、内联资源和 HTTP 请求失败。
+- 重复注册应用、启动幂等性和主应用容器缺失。
+- 同步和异步挂载、卸载行为。
+- 加载成功和失败后的 loading 回调复位。
+- 副作用清理和安全重新挂载。
 
-Workspace verification runs:
+工作区验证命令：
 
 ```text
 vp check
@@ -173,29 +173,29 @@ vp test
 vp run -r build
 ```
 
-Browser acceptance starts both applications and verifies:
+浏览器验收在同时启动两个应用后验证：
 
-- The child is absent on the host home route.
-- Navigating to the child route fetches and mounts the child.
-- Host-to-child shared data and events are visible.
-- Child-to-host events appear once in the host log.
-- Navigating away unmounts the child and returning mounts it without duplicate handlers.
-- An invalid child URL exits loading state and presents a failure state.
+- 主应用首页路由不存在子应用内容。
+- 进入子应用路由会拉取并挂载子应用。
+- 子应用可以看到来自主应用的共享数据和事件。
+- 子应用发送的事件只在主应用日志中出现一次。
+- 离开路由会卸载子应用，再次进入时不会产生重复处理函数。
+- 无效子应用地址能够结束 loading 状态并展示失败状态。
 
-## Acceptance Criteria
+## 验收标准
 
-The first delivery is complete when:
+满足以下条件时，第一轮交付完成：
 
-1. `micro-frontend` builds without importing `qt-base`.
-2. The public package surface matches this design and does not export `Sandbox`.
-3. `host-basic` loads `subapp-basic` from its HTML entry on the configured hash route.
-4. Mount and unmount work repeatedly without duplicated side effects.
-5. Shared data and events work in both directions.
-6. Relative child assets resolve from the child deployment URL.
-7. Loading and failure states settle correctly.
-8. Vite+ checks, tests, and recursive builds pass.
-9. Browser acceptance passes on desktop and mobile-sized viewports without overlapping controls or content.
+1. `micro-frontend` 能在不导入 `qt-base` 的情况下完成构建。
+2. 包公共 API 与本设计一致，并且不导出 `Sandbox`。
+3. `host-basic` 能根据配置的 Hash 路由从 HTML 入口加载 `subapp-basic`。
+4. 多次挂载和卸载不会产生重复副作用。
+5. 共享数据和事件能够双向工作。
+6. 子应用相对资源能够根据子应用部署地址正确解析。
+7. 加载状态和失败状态能够正确结束。
+8. Vite+ 检查、测试和递归构建全部通过。
+9. 浏览器验收在桌面和移动端尺寸下通过，控件和内容不存在重叠。
 
-## Deferred Work
+## 延后工作
 
-The next design cycle may add `host-platform-like` and `subapp-system-like`, compare the extracted package against production integrations, document production migration changes, and prepare private registry publication. Those activities do not expand this delivery.
+下一轮设计可以加入 `host-platform-like` 和 `subapp-system-like`，将拆出的包与生产环境接入方式进行对照，记录生产迁移改动，并准备发布到私有软件包仓库。这些工作不扩展本轮交付范围。
