@@ -21,7 +21,7 @@ vp install
 
 ## 本地开发
 
-运行以下命令会先构建 `micro-frontend` 包，再并行启动主应用和子应用：
+运行以下命令会先构建 `micro-frontend` 包和子应用，再并行启动主应用开发服务与子应用产物预览服务：
 
 ```powershell
 vp run dev

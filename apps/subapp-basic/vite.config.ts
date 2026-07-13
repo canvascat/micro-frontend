@@ -45,6 +45,7 @@ export default defineConfig({
     },
   ],
   server: { port: 5174, strictPort: true, cors: true },
+  preview: { port: 5174, strictPort: true, cors: true },
   build: {
     target: "es2018",
     cssCodeSplit: false,
