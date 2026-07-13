@@ -4,8 +4,9 @@ export default defineConfig({
   pack: {
     dts: true,
     entry: ["src/index.ts"],
-    exports: true,
+    exports: false,
     format: ["esm"],
+    outExtensions: () => ({ dts: ".d.ts" }),
     sourcemap: true,
   },
   test: {

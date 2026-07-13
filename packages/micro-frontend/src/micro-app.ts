@@ -1,0 +1,144 @@
+import { appBodyTagName, appHeadTagName } from "./sandbox/constant";
+import { loadHtml, type Asset } from "./loader";
+import { createSandboxContainer, nativeDocument, Sandbox } from "./sandbox";
+import { moduleResolver as defaultModuleResolver, transpileAssets } from "./sandbox/shared";
+import { nativeWindow } from "./sandbox";
+
+export interface MicroAppLifeCircle {
+  mount: () => Promise<void>;
+  unmount: () => Promise<void>;
+}
+
+export interface MicroAppConfig {
+  name: string;
+  route: string | ((location: Location) => boolean);
+  url: string;
+  loading?: (show: boolean) => void;
+}
+
+export class MicroApp {
+  private name: string;
+  private url: string;
+
+  private sandboxContainer!: ReturnType<typeof createSandboxContainer>;
+  private shadowRootContainer: HTMLElement;
+
+  private lifeCirclesKey = "micro-app";
+
+  constructor(appConfig: Pick<MicroAppConfig, "name" | "url">) {
+    const { name, url } = appConfig;
+    this.name = name;
+    this.url = url;
+    this.shadowRootContainer = this.createShadowRoot();
+  }
+
+  load = () => {
+    return loadHtml(this.url).then((assets) => {
+      const { styles, links, scripts, appRoot } = assets;
+
+      if (!appRoot) {
+        throw new Error("App is not found");
+      }
+
+      // 添加 style
+      const head = appRoot.querySelector(appHeadTagName);
+      const body = appRoot.querySelector(appBodyTagName);
+      if (!head || !body) {
+        throw new Error("App head or body tag is not exist");
+      }
+
+      [...styles, ...links].forEach((style: Asset) =>
+        this.createStyle(head, style.code, style.attributes),
+      );
+
+      const shadowRoot = this.shadowRootContainer.shadowRoot as unknown as HTMLElement;
+      shadowRoot.appendChild(appRoot);
+
+      // 实例化沙箱
+      const defaultNodeTransformer = (node: any, opts: any) => {
+        return transpileAssets(node, this.url, { ...opts, moduleResolver: defaultModuleResolver });
+      };
+      this.sandboxContainer = createSandboxContainer(this.name, () => shadowRoot, {
+        fetch: window.fetch,
+        nodeTransformer: defaultNodeTransformer,
+        globalContext: nativeWindow,
+      });
+      const sandbox = this.sandboxContainer.instance;
+      this.patchSandbox(sandbox);
+      void this.sandboxContainer.mount(shadowRoot);
+
+      // 执行 js
+      scripts.map((script) => {
+        const scriptNode = document.createElement("script");
+        const codeFactory = sandbox.makeEvaluateFactory(script.code, script.url);
+        scriptNode.textContent = codeFactory;
+        scriptNode.setAttribute("defer", "defer");
+        if (script.url) {
+          scriptNode.dataset.src = script.url;
+        }
+        nativeDocument.body.appendChild(scriptNode);
+      });
+    });
+  };
+
+  mount = (container: HTMLElement) => {
+    container.appendChild(this.shadowRootContainer);
+    void this.sandboxContainer.mount(this.shadowRootContainer.shadowRoot as unknown as HTMLElement);
+    void this.getLifeCircles().mount();
+  };
+
+  unmount = () => {
+    void this.getLifeCircles().unmount();
+    void this.sandboxContainer.unmount();
+    this.shadowRootContainer.parentNode?.removeChild(this.shadowRootContainer);
+  };
+
+  private patchSandbox(sandbox: Sandbox) {
+    let hasSvgScript = false;
+    sandbox.addIntrinsics({
+      // fix: 修复 svg-sprite-loader 在沙箱中查找到 nativeDocument.body 的问题，svg 加载方式换成其他形式时可以移除该标识符。
+      __SVG_SPRITE__: {
+        get() {
+          return hasSvgScript;
+        },
+        set(value) {
+          hasSvgScript = value;
+          return true;
+        },
+      },
+    });
+  }
+
+  private createShadowRoot = () => {
+    const root = document.createElement("shadow-root");
+    root.attachShadow({ mode: "open" });
+    return root;
+  };
+
+  private createStyle = (head: Element, styleCode: string, attributes?: NamedNodeMap) => {
+    const styleNode = document.createElement("style");
+    styleNode.setAttribute("type", "text/css");
+    if (attributes) {
+      for (const attribute of attributes as any) {
+        styleNode.setAttribute(attribute.name, attribute.value);
+      }
+    }
+    styleNode.innerHTML = styleCode;
+    head.appendChild(styleNode);
+  };
+
+  private getLifeCircles = () => {
+    const lifeCircles = (this.sandboxContainer.instance.globalThis as any)[this.lifeCirclesKey] as
+      | Partial<MicroAppLifeCircle>
+      | undefined;
+
+    if (!lifeCircles || !lifeCircles.mount || !lifeCircles.unmount) {
+      console.error("App `mount or mount` method is not exist");
+    }
+
+    // 降级处理，避免 single-spa 报错影响其他 app 的加载
+    const noop = () => Promise.resolve();
+    const { mount = noop, unmount = noop } = lifeCircles ?? {};
+    return { mount, unmount };
+  };
+}
