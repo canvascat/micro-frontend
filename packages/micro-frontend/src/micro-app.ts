@@ -4,9 +4,9 @@ import { createSandboxContainer, nativeDocument, Sandbox } from "./sandbox";
 import { moduleResolver as defaultModuleResolver, transpileAssets } from "./sandbox/shared";
 import { nativeWindow } from "./sandbox";
 
-export interface MicroAppLifeCircle {
-  mount: () => Promise<void>;
-  unmount: () => Promise<void>;
+export interface MicroAppLifecycle {
+  mount: () => void | Promise<void>;
+  unmount: () => void | Promise<void>;
 }
 
 export interface MicroAppConfig {
@@ -82,17 +82,21 @@ export class MicroApp {
     });
   };
 
-  mount = (container: HTMLElement) => {
+  async mount(container: HTMLElement): Promise<void> {
     container.appendChild(this.shadowRootContainer);
-    void this.sandboxContainer.mount(this.shadowRootContainer.shadowRoot as unknown as HTMLElement);
-    void this.getLifeCircles().mount();
-  };
+    const shadowRoot = this.shadowRootContainer.shadowRoot as unknown as HTMLElement;
+    await this.sandboxContainer.mount(shadowRoot);
+    await this.getLifeCycles().mount();
+  }
 
-  unmount = () => {
-    void this.getLifeCircles().unmount();
-    void this.sandboxContainer.unmount();
-    this.shadowRootContainer.parentNode?.removeChild(this.shadowRootContainer);
-  };
+  async unmount(): Promise<void> {
+    try {
+      await this.getLifeCycles().unmount();
+    } finally {
+      await this.sandboxContainer.unmount();
+      this.shadowRootContainer.remove();
+    }
+  }
 
   private patchSandbox(sandbox: Sandbox) {
     let hasSvgScript = false;
@@ -128,18 +132,18 @@ export class MicroApp {
     head.appendChild(styleNode);
   };
 
-  private getLifeCircles = () => {
-    const lifeCircles = (this.sandboxContainer.instance.globalThis as any)[this.lifeCirclesKey] as
-      | Partial<MicroAppLifeCircle>
+  private getLifeCycles = () => {
+    const lifeCycles = (this.sandboxContainer.instance.globalThis as any)[this.lifeCirclesKey] as
+      | Partial<MicroAppLifecycle>
       | undefined;
 
-    if (!lifeCircles || !lifeCircles.mount || !lifeCircles.unmount) {
-      console.error("App `mount or mount` method is not exist");
+    if (!lifeCycles || !lifeCycles.mount || !lifeCycles.unmount) {
+      console.error("子应用缺少 mount() 或 unmount() 生命周期");
     }
 
     // 降级处理，避免 single-spa 报错影响其他 app 的加载
     const noop = () => Promise.resolve();
-    const { mount = noop, unmount = noop } = lifeCircles ?? {};
+    const { mount = noop, unmount = noop } = lifeCycles ?? {};
     return { mount, unmount };
   };
 }
