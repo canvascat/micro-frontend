@@ -29,6 +29,16 @@
 4. 用接近 `platform` / `system` 的示例验证现有架构能否平滑迁移。
 5. 为后续把 `platform`、`system` 迁移到新包提供清晰路径。
 
+### 当前进度（2026-07-13）
+
+当前 workspace 已完成第一阶段可运行闭环：
+
+- `packages/micro-frontend` 已具备独立构建、类型声明和单元测试。
+- `apps/host-basic` 与 `apps/subapp-basic` 已能通过固定端口联调。
+- 已验证 HTML 入口加载、Shadow DOM 挂载、`micro-app` 生命周期、Hash 路由和相对资源解析。
+- 已提供共享数据、双向事件、loading 和 error 状态的可视化验证界面。
+- `host-platform-like` 与 `subapp-system-like` 仍属于后续迁移验证范围，不纳入本轮最小运行时交付。
+
 ## 3. 非目标
 
 本次不做下面这些事情：
@@ -52,15 +62,15 @@
 - 不会污染 `qt-base` 的现有发布结构。
 - 方便保留 `platform` / `system` / `qt-base` 作为对照仓库。
 
-建议目标结构如下：
+当前已落地、并为后续示例保留扩展方向的结构如下：
 
 ```text
 micro-frontend/
   apps/
     host-basic/
     subapp-basic/
-    host-platform-like/
-    subapp-system-like/
+    # 后续：host-platform-like/
+    # 后续：subapp-system-like/
   doc/
     micro-frontend-plan.md
   packages/
@@ -157,7 +167,7 @@ export { setGlobalData, getGlobalData, publishEvent, subscribeEvent } from "micr
 
 - 能明确回答“新包第一版到底包含什么，不包含什么”。
 
-### 阶段 1：建立包骨架
+### 阶段 1：建立包骨架（已完成）
 
 目标：在 workspace 里先把新包和示例应用骨架搭起来。
 
@@ -178,7 +188,7 @@ export { setGlobalData, getGlobalData, publishEvent, subscribeEvent } from "micr
 
 - `vp run -r build` 能覆盖到新建目录。
 
-### 阶段 2：迁移最小运行时
+### 阶段 2：迁移最小运行时（已完成）
 
 目标：先把最核心的运行时跑起来，不追求一步到位。
 
@@ -198,7 +208,7 @@ export { setGlobalData, getGlobalData, publishEvent, subscribeEvent } from "micr
 
 - `host-basic` 能成功注册并加载 `subapp-basic`。
 
-### 阶段 3：完成最小示例
+### 阶段 3：完成最小示例（已完成）
 
 目标：用最小示例确认新包不是只能编译，而是真的能跑。
 
@@ -226,7 +236,7 @@ export { setGlobalData, getGlobalData, publishEvent, subscribeEvent } from "micr
 
 - 不依赖 `platform` / `system` 也能完整演示微前端生命周期。
 
-### 阶段 4：完成贴近真实场景的示例
+### 阶段 4：完成贴近真实场景的示例（待后续迁移验证）
 
 目标：验证当前运行时协议是否足以承载现有业务形态。
 
@@ -383,3 +393,33 @@ export { setGlobalData, getGlobalData, publishEvent, subscribeEvent } from "micr
 - 迁移验证目录
 
 执行上不要直接从 `platform` / `system` 开始改，而应先在这个 workspace 里把运行时和示例打磨稳定，再回头接入现有仓库。
+
+## 13. 当前运行与验收基线
+
+安装依赖并启动两个示例：
+
+```powershell
+vp install
+vp run dev
+```
+
+- 主应用：`http://localhost:5173/`
+- 子应用 HTML 入口：`http://localhost:5174/`
+- 主应用首页：`#/`
+- 基础子应用：`#/app/basic`
+
+提交前统一运行：
+
+```powershell
+vp check
+vp test
+vp run -r build
+```
+
+也可以使用根脚本一次完成相同范围的检查、测试和构建：
+
+```powershell
+vp run ready
+```
+
+最小运行时交付的浏览器验收包括：路由进入和离开、Shadow DOM 内容、共享资料重入、主子应用双向事件、重复挂载清理、加载失败降级，以及桌面和移动视口布局。类真实示例和生产仓库接入仍按阶段 4、阶段 5 推进。
