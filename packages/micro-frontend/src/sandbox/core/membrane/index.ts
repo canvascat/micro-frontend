@@ -4,21 +4,16 @@ import { nativeWindow } from "../../global";
 import { isPropertyFrozen } from "../../shared";
 import { createMembraneTarget, isNativeGlobalProp, rebindTarget2Fn, uniq } from "./util";
 
-declare global {
-  interface Window {
-    __QT_DEVELOPMENT__?: boolean;
-  }
-}
-
 export type MembraneTarget = Record<string | symbol, unknown>;
 export type Endowments = Record<string, number | string | CallableFunction | PropertyDescriptor>;
 
 type SymbolTarget = "target" | "globalContext";
+type DevelopmentWindow = Window & { __QT_DEVELOPMENT__?: boolean };
 
 const variableWhiteListInDev =
   process.env.NODE_ENV === "test" ||
   process.env.NODE_ENV === "development" ||
-  window.__QT_DEVELOPMENT__
+  (window as DevelopmentWindow).__QT_DEVELOPMENT__
     ? [
         // for react hot reload
         // see https://github.com/facebook/create-react-app/blob/66bf7dfc43350249e2f09d138a20840dae8a0a4a/packages/react-error-overlay/src/index.js#L180

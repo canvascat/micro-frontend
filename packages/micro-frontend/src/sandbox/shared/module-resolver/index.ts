@@ -1,11 +1,5 @@
 import type { MatchResult } from "./type";
 
-declare global {
-  interface HTMLElement {
-    __matched_deps__?: string[];
-  }
-}
-
 export type { MatchResult } from "./type";
 
 export function moduleResolver(): MatchResult | undefined {

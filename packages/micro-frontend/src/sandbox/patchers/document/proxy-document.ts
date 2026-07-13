@@ -17,13 +17,6 @@ import { getScripts, resolveScript } from "./proxy/current-script";
 
 const { shadowMethods, shadowProperties } = DOCUMENT_PROXY_PROPERTIES;
 
-const nativeAppendChild = Object.getOwnPropertyDescriptor(Node.prototype, "appendChild")
-  ?.value as typeof HTMLElement.prototype.appendChild;
-const nativeInsertBefore = Object.getOwnPropertyDescriptor(Node.prototype, "insertBefore")
-  ?.value as typeof HTMLElement.prototype.insertBefore;
-const nativeRemoveChild = Object.getOwnPropertyDescriptor(Node.prototype, "removeChild")
-  ?.value as typeof HTMLElement.prototype.removeChild;
-
 const elementAttachedSymbol = Symbol("attachedApp");
 declare global {
   interface HTMLElement {
@@ -272,26 +265,54 @@ export function patchProxyDocument(
   };
 }
 
-const removeChild = function <T extends Node>(this: HTMLElement, child: T): T {
-  if (this.contains(child)) {
-    return nativeRemoveChild.call(this, child) as T;
-  }
-  return child;
-};
-
 function patchDocumentHeadAndBodyMethods(container: HTMLElement): typeof noop {
+  const nativeHeadAppendChild = Reflect.get(
+    nativeDocument.head,
+    "appendChild",
+  ) as typeof HTMLHeadElement.prototype.appendChild;
+  const nativeHeadInsertBefore = Reflect.get(
+    nativeDocument.head,
+    "insertBefore",
+  ) as typeof HTMLHeadElement.prototype.insertBefore;
+  const nativeHeadRemoveChild = Reflect.get(
+    nativeDocument.head,
+    "removeChild",
+  ) as typeof HTMLHeadElement.prototype.removeChild;
+  const nativeBodyAppendChild = Reflect.get(
+    nativeDocument.body,
+    "appendChild",
+  ) as typeof HTMLBodyElement.prototype.appendChild;
+  const nativeBodyInsertBefore = Reflect.get(
+    nativeDocument.body,
+    "insertBefore",
+  ) as typeof HTMLBodyElement.prototype.insertBefore;
+  const nativeBodyRemoveChild = Reflect.get(
+    nativeDocument.body,
+    "removeChild",
+  ) as typeof HTMLBodyElement.prototype.removeChild;
+  const createRemoveChild = (nativeRemoveChild: typeof HTMLElement.prototype.removeChild) => {
+    return function removeChild<T extends Node>(this: HTMLElement, child: T): T {
+      if (this.contains(child)) {
+        return nativeRemoveChild.call(this, child) as T;
+      }
+      return undefined as unknown as T;
+    };
+  };
+  const removeHeadChild = createRemoveChild(nativeHeadRemoveChild);
+  const removeBodyChild = createRemoveChild(nativeBodyRemoveChild);
+
   const patchHeadElementMethod = (headElement: HTMLHeadElement) => {
     headElement.appendChild = getOverwrittenAppendChildOrInsertBefore(
-      nativeAppendChild,
+      nativeHeadAppendChild,
       getSandboxConfig,
       "head",
     );
     headElement.insertBefore = getOverwrittenAppendChildOrInsertBefore(
-      nativeInsertBefore,
+      nativeHeadInsertBefore,
       getSandboxConfig,
       "head",
     );
-    headElement.removeChild = getNewRemoveChild(removeChild, getSandboxConfig);
+    headElement.removeChild = getNewRemoveChild(removeHeadChild, getSandboxConfig);
   };
   let containerHeadElement = getContainerHeadElement(container);
   if (!containerHeadElement) {
@@ -310,16 +331,16 @@ function patchDocumentHeadAndBodyMethods(container: HTMLElement): typeof noop {
 
   const patchBodyElementMethod = (bodyElement: HTMLBodyElement) => {
     bodyElement.appendChild = getOverwrittenAppendChildOrInsertBefore(
-      nativeAppendChild,
+      nativeBodyAppendChild,
       getSandboxConfig,
       "body",
     );
     bodyElement.insertBefore = getOverwrittenAppendChildOrInsertBefore(
-      nativeInsertBefore,
+      nativeBodyInsertBefore,
       getSandboxConfig,
       "body",
     );
-    bodyElement.removeChild = getNewRemoveChild(removeChild, getSandboxConfig);
+    bodyElement.removeChild = getNewRemoveChild(removeBodyChild, getSandboxConfig);
   };
   let containerBodyElement = getContainerBodyElement(container);
   if (!containerBodyElement) {
@@ -343,7 +364,7 @@ function patchDocumentHeadAndBodyMethods(container: HTMLElement): typeof noop {
       // @ts-ignore
       delete containerHeadElement.insertBefore;
       // @ts-ignore
-      containerHeadElement.removeChild = removeChild;
+      containerHeadElement.removeChild = removeHeadChild;
     }
 
     if (containerBodyElement) {
@@ -352,7 +373,7 @@ function patchDocumentHeadAndBodyMethods(container: HTMLElement): typeof noop {
       // @ts-ignore
       delete containerBodyElement.insertBefore;
       // @ts-ignore
-      containerBodyElement.removeChild = removeChild;
+      containerBodyElement.removeChild = removeBodyChild;
     }
   };
 }

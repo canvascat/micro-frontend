@@ -1,14 +1,14 @@
 import { nativeDocument } from "../../../global";
 import { rewriteShadowDomEventTarget } from "../../window/window-listener";
 
-const rawAddEventListener = Object.getOwnPropertyDescriptor(
-  EventTarget.prototype,
+const rawAddEventListener = Reflect.get(
+  nativeDocument,
   "addEventListener",
-)?.value as typeof nativeDocument.addEventListener;
-const rawRemoveEventListener = Object.getOwnPropertyDescriptor(
-  EventTarget.prototype,
+) as typeof nativeDocument.addEventListener;
+const rawRemoveEventListener = Reflect.get(
+  nativeDocument,
   "removeEventListener",
-)?.value as typeof nativeDocument.removeEventListener;
+) as typeof nativeDocument.removeEventListener;
 
 export function patchDocumentListener(proxyDocument: Document) {
   const {

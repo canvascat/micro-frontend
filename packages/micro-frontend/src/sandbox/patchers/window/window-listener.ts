@@ -29,14 +29,14 @@ export const rewriteShadowDomEventTarget = (
   };
 };
 
-const rawAddEventListener = Object.getOwnPropertyDescriptor(
-  EventTarget.prototype,
+const rawAddEventListener = Reflect.get(
+  nativeWindow,
   "addEventListener",
-)?.value as typeof nativeWindow.addEventListener;
-const rawRemoveEventListener = Object.getOwnPropertyDescriptor(
-  EventTarget.prototype,
+) as typeof nativeWindow.addEventListener;
+const rawRemoveEventListener = Reflect.get(
+  nativeWindow,
   "removeEventListener",
-)?.value as typeof nativeWindow.removeEventListener;
+) as typeof nativeWindow.removeEventListener;
 
 export default function patch(global: WindowProxy) {
   const listenerMap = new Map<
