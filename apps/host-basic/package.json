@@ -1,0 +1,19 @@
+{
+  "name": "host-basic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "tsc --noEmit && vp build",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "lucide": "catalog:",
+    "micro-frontend": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
