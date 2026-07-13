@@ -5,9 +5,12 @@ import { loadHtml } from "../src/loader/html-loader.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
+const getRequestUrl = (input: RequestInfo | URL) =>
+  typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+
 test("解析内联资源并按子应用地址解析相对资源", async () => {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = getRequestUrl(input);
     if (url === "https://child.test/app/index.html") {
       return new Response(`
         <html><head>
@@ -27,6 +30,9 @@ test("解析内联资源并按子应用地址解析相对资源", async () => {
   vi.stubGlobal("fetch", fetchMock);
 
   const result = await loadHtml("https://child.test/app/index.html");
+  expect(fetchMock).toHaveBeenCalledWith("https://child.test/app/index.html", {
+    cache: "no-store",
+  });
   expect(result.styles[0].code).toContain("https://child.test/app/inline.png");
   expect(result.links[0].code).toContain("https://child.test/app/logo.svg");
   expect(result.scripts[0].url).toBe("https://child.test/app/assets/app.js");
@@ -42,4 +48,65 @@ test("HTML 请求失败时报告状态码和 URL", async () => {
   await expect(loadHtml("https://child.test/missing/index.html")).rejects.toThrow(
     "HTML 加载失败 (404): https://child.test/missing/index.html",
   );
+});
+
+test("样式表请求失败时报告资源种类、状态码和 URL", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = getRequestUrl(input);
+      if (url === "https://child.test/app/index.html") {
+        return new Response(
+          '<html><head><link rel="stylesheet" href="./assets/app.css"></head><body></body></html>',
+        );
+      }
+      return new Response("不存在", { status: 404 });
+    }),
+  );
+
+  await expect(loadHtml("https://child.test/app/index.html")).rejects.toThrow(
+    "样式表 加载失败 (404): https://child.test/app/assets/app.css",
+  );
+});
+
+test("脚本请求失败时报告资源种类、状态码和 URL", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = getRequestUrl(input);
+      if (url === "https://child.test/app/index.html") {
+        return new Response(
+          '<html><head></head><body><script src="./assets/app.js"></script></body></html>',
+        );
+      }
+      return new Response("服务异常", { status: 500 });
+    }),
+  );
+
+  await expect(loadHtml("https://child.test/app/index.html")).rejects.toThrow(
+    "脚本 加载失败 (500): https://child.test/app/assets/app.js",
+  );
+});
+
+test("网络异常时保留原始错误作为 cause", async () => {
+  const networkError = new TypeError("network unavailable");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      throw networkError;
+    }),
+  );
+
+  let rejection: unknown;
+  try {
+    await loadHtml("https://child.test/app/index.html");
+  } catch (error) {
+    rejection = error;
+  }
+
+  expect(rejection).toBeInstanceOf(Error);
+  expect(rejection).toMatchObject({
+    message: "HTML 加载失败: https://child.test/app/index.html",
+  });
+  expect((rejection as Error).cause).toBe(networkError);
 });
