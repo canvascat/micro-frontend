@@ -2,6 +2,7 @@ import { createHtmlTemplate } from "../sandbox/shared/document";
 import { nativeLocation } from "../sandbox/global";
 import { appHtmlTagName, appHeadTagName, appBodyTagName } from "../sandbox/constant";
 import { resolveCssRelativePath } from "../sandbox/shared/document";
+import { fetchText } from "./fetch-text";
 
 export type Asset = {
   code: string;
@@ -34,12 +35,10 @@ const loadLinks = (links: HTMLLinkElement[], baseUrl: string): Promise<Asset[]> 
       .filter((link) => link.getAttribute("href"))
       .map((link) => {
         const href = new URL(link.getAttribute("href")!, baseUrl).href;
-        return fetch(href)
-          .then((res) => res.text())
-          .then((code) => ({
-            code: resolveCssRelativePath(code, href, locationHref),
-            url: href,
-          }));
+        return fetchText(href, "样式表").then((code) => ({
+          code: resolveCssRelativePath(code, href, locationHref),
+          url: href,
+        }));
       }),
   );
 };
@@ -54,12 +53,10 @@ const loadScripts = (scripts: HTMLScriptElement[], baseUrl: string): Promise<Ass
       }
 
       const src = new URL(script.getAttribute("src")!, baseUrl).href;
-      return fetch(src)
-        .then((res) => res.text())
-        .then((code) => ({
-          code,
-          url: src,
-        }));
+      return fetchText(src, "脚本").then((code) => ({
+        code,
+        url: src,
+      }));
     }),
   );
 };
@@ -84,11 +81,7 @@ const createAppRoot = (root: HTMLElement) => {
 };
 
 const fetchHtml = (url: string) => {
-  return fetch(url, { cache: "no-store" })
-    .then((res) => res.text())
-    .catch((err) => {
-      console.error(`Fetch HTML failed: ${url}`, err);
-    });
+  return fetchText(url, "HTML", { cache: "no-store" });
 };
 
 export const loadHtml = async (url: string) => {
