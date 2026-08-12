@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "dev:pages": "PAGES_BASE=/micro-frontend/ VITE_SUBAPP_URL=/micro-frontend/subapp/ VITE_SUBAPP_REACT_URL=/micro-frontend/subapp-react/ VITE_SUBAPP_VUE_URL=/micro-frontend/subapp-vue/ vp dev",
+    "dev:pages": "PAGES_BASE=/micro-frontend/ VITE_SUBAPP_URL=/micro-frontend/subapp/ VITE_SUBAPP_REACT_URL=/micro-frontend/subapp-react/ VITE_SUBAPP_VUE_URL=/micro-frontend/subapp-vue/ VITE_DOCS_URL=/micro-frontend/docs/ vp dev",
     "build": "tsc --noEmit && vp build",
     "check": "vp check",
     "test": "vp test"

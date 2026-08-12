@@ -1,0 +1,16 @@
+{
+  "name": "docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev --port 5177",
+    "dev:pages": "PAGES_BASE=/micro-frontend/ vitepress dev --port 5177",
+    "build": "vitepress build",
+    "preview": "vitepress preview --port 5177"
+  },
+  "devDependencies": {
+    "esbuild": "catalog:",
+    "vitepress": "catalog:"
+  }
+}

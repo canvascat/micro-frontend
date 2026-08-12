@@ -5,6 +5,7 @@
  *   site/subapp/
  *   site/subapp-react/
  *   site/subapp-vue/
+ *   site/docs/
  */
 import { cpSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,6 +20,7 @@ const urls = {
   basic: process.env.VITE_SUBAPP_URL ?? `${pagesBase}subapp/`,
   react: process.env.VITE_SUBAPP_REACT_URL ?? `${pagesBase}subapp-react/`,
   vue: process.env.VITE_SUBAPP_VUE_URL ?? `${pagesBase}subapp-vue/`,
+  docs: process.env.VITE_DOCS_URL ?? `${pagesBase}docs/`,
 };
 
 function normalizeBase(base) {
@@ -57,6 +59,7 @@ runFilter("host-basic", "build", {
   VITE_SUBAPP_URL: urls.basic,
   VITE_SUBAPP_REACT_URL: urls.react,
   VITE_SUBAPP_VUE_URL: urls.vue,
+  VITE_DOCS_URL: urls.docs,
 });
 runFilter("subapp-basic", "build", { PAGES_BASE: pagesBase });
 runFilter("subapp-react", "build", {
@@ -68,6 +71,7 @@ runFilter("subapp-vue", "build", {
   PAGES_BASE: pagesBase,
   APP_BASENAME: `${pagesBase}app/vue`.replace(/\/+$/, ""),
 });
+runFilter("docs", "build", { PAGES_BASE: pagesBase });
 
 cpSync(join(rootDir, "apps/host-basic/dist"), siteDir, { recursive: true });
 // GitHub Pages history 回退：未知路径走 404.html
@@ -75,9 +79,11 @@ copyFileSync(join(siteDir, "index.html"), join(siteDir, "404.html"));
 copyApp("subapp-basic", "subapp");
 copyApp("subapp-react", "subapp-react");
 copyApp("subapp-vue", "subapp-vue");
+copyApp("docs", "docs");
 
 console.log(`Pages 站点已输出到 ${siteDir}`);
 console.log(`  base: ${pagesBase}`);
 console.log(`  basic: ${urls.basic}`);
 console.log(`  react: ${urls.react}`);
 console.log(`  vue: ${urls.vue}`);
+console.log(`  docs: ${urls.docs}`);

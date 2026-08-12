@@ -1,0 +1,78 @@
+import { defineConfig } from "vitepress";
+
+const pagesBase = process.env.PAGES_BASE
+  ? process.env.PAGES_BASE.endsWith("/")
+    ? process.env.PAGES_BASE
+    : `${process.env.PAGES_BASE}/`
+  : "";
+
+const base = pagesBase ? `${pagesBase}docs/` : "/";
+
+export default defineConfig({
+  title: "微前端文档",
+  description: "微前端运行时工作区指南、API 与实践笔记",
+  base,
+  lang: "zh-CN",
+  cleanUrls: true,
+  lastUpdated: true,
+  outDir: "dist",
+  srcDir: ".",
+  ignoreDeadLinks: [/^https?:\/\/localhost/],
+  themeConfig: {
+    nav: [
+      { text: "指南", link: "/guide/getting-started" },
+      { text: "运行时", link: "/runtime/" },
+      { text: "实践笔记", link: "/archive/" },
+      {
+        text: "验证台",
+        link: pagesBase || "/",
+        target: "_blank",
+      },
+    ],
+    sidebar: {
+      "/guide/": [
+        {
+          text: "指南",
+          items: [
+            { text: "快速开始", link: "/guide/getting-started" },
+            { text: "工作区说明", link: "/guide/workspace" },
+            { text: "GitHub Pages 部署", link: "/guide/deploy" },
+          ],
+        },
+      ],
+      "/runtime/": [
+        {
+          text: "运行时",
+          items: [
+            { text: "概览", link: "/runtime/" },
+            { text: "注册与加载", link: "/runtime/host" },
+            { text: "生命周期", link: "/runtime/lifecycle" },
+            { text: "通信", link: "/runtime/communication" },
+          ],
+        },
+      ],
+      "/archive/": [
+        {
+          text: "实践笔记",
+          items: [
+            { text: "索引", link: "/archive/" },
+            { text: "技术方案", link: "/archive/tech-solution" },
+            { text: "说明文档", link: "/archive/overview" },
+            { text: "实现原理", link: "/archive/implementation" },
+            { text: "优势", link: "/archive/advantages" },
+            { text: "方案二约束", link: "/archive/plan2-constraints" },
+            { text: "改造清单", link: "/archive/migration-plan1" },
+            { text: "接口变动", link: "/archive/api-changes" },
+            { text: "内存排查", link: "/archive/memory-investigation" },
+            { text: "内存问题", link: "/archive/memory-issues" },
+            { text: "测试用例", link: "/archive/test-cases" },
+            { text: "问题记录", link: "/archive/problems/" },
+          ],
+        },
+      ],
+    },
+    socialLinks: [{ icon: "github", link: "https://github.com/canvascat/micro-frontend" }],
+    outline: { label: "本页目录" },
+    search: { provider: "local" },
+  },
+});

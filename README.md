@@ -9,6 +9,7 @@
 - [`apps/subapp-basic`](apps/subapp-basic)：原生 TypeScript 子应用。
 - [`apps/subapp-react`](apps/subapp-react)：React + React Router（history）子应用，Rspack IIFE。
 - [`apps/subapp-vue`](apps/subapp-vue)：Vue 3 + Vue Router（history）子应用，Rspack IIFE。
+- [`apps/docs`](apps/docs)：VitePress 文档站（独立站点，非 IIFE 子应用）。
 
 ## 环境准备
 
@@ -26,8 +27,9 @@ vp run dev
 - 基础子应用：`http://localhost:5174/`（路由 `/app/basic`）
 - React 子应用：`http://localhost:5175/`（路由 `/app/react`，二级 `/detail`）
 - Vue 子应用：`http://localhost:5176/`（路由 `/app/vue`，二级 `/about`）
+- 文档站：`http://localhost:5177/`
 
-主应用与子应用均使用 **history** 模式。打开主应用后通过侧边栏切换；子应用内部路由由各自框架路由器处理。
+主应用与示例子应用均使用 **history** 模式。打开主应用后通过侧边栏切换；「文档」在新标签打开文档站。
 
 复现 GitHub Pages 相对 base：
 
@@ -40,6 +42,7 @@ vp run dev:pages
 ## 部署到 GitHub Pages
 
 - 站点：`https://canvascat.github.io/micro-frontend/`
+- 文档：`https://canvascat.github.io/micro-frontend/docs/`
 - 子应用目录：`subapp/`、`subapp-react/`、`subapp-vue/`
 
 ```powershell

@@ -1,0 +1,13 @@
+# chrome57 下 MutationObserver 报错
+
+## 问题
+
+在 chrome 57 版本下，platform 加载 app 时报错: MutationObserver observer 的第一个参数节点不是 Node。
+
+## 解决
+
+该问题产生的原因同样是 document 被重写导致的，app 内部访问到的 document 实际上是一个 proxy 对象，导致 observer 函数报错。
+
+解决方案：将 MutationObserver.prototype.observer 进行重写，判断监听的元素是否是 proxyDocument。如果是的话，将其代理到 nativeDocument。
+
+![image2024-4-11_18-8-21.png](../attachments/image2024-4-11_18-8-21.png)

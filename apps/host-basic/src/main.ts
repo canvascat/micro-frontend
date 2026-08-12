@@ -1,4 +1,4 @@
-import { Boxes, Database, Home, Save, Send, createIcons } from "lucide";
+import { BookOpen, Boxes, Database, Home, Save, Send, createIcons } from "lucide";
 import { MicroFrontend, publishEvent, setGlobalData, subscribeEvent } from "micro-frontend";
 import "./style.css";
 
@@ -26,11 +26,14 @@ function matchPrefix(prefix: string) {
   };
 }
 
+const docsUrl = import.meta.env.VITE_DOCS_URL ?? "http://localhost:5177/";
+
 const routes = {
   home: joinBase(),
   basic: joinBase("app/basic"),
   react: joinBase("app/react"),
   vue: joinBase("app/vue"),
+  docs: docsUrl,
 } as const;
 
 app.innerHTML = `
@@ -44,6 +47,7 @@ app.innerHTML = `
       <a href="${routes.basic}" data-route="basic"><i data-lucide="boxes"></i><span>基础子应用</span></a>
       <a href="${routes.react}" data-route="react"><i data-lucide="boxes"></i><span>React 子应用</span></a>
       <a href="${routes.vue}" data-route="vue"><i data-lucide="boxes"></i><span>Vue 子应用</span></a>
+      <a href="${routes.docs}" target="_blank" rel="noopener noreferrer"><i data-lucide="book-open"></i><span>文档</span></a>
     </aside>
     <main class="workspace">
       <section class="control-band" aria-labelledby="controls-title">
@@ -76,7 +80,7 @@ app.innerHTML = `
 `;
 
 createIcons({
-  icons: { Boxes, Database, Home, Save, Send },
+  icons: { BookOpen, Boxes, Database, Home, Save, Send },
   attrs: { "aria-hidden": "true" },
 });
 

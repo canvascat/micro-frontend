@@ -41,6 +41,7 @@ jobs:
           VITE_SUBAPP_URL: /micro-frontend/subapp/
           VITE_SUBAPP_REACT_URL: /micro-frontend/subapp-react/
           VITE_SUBAPP_VUE_URL: /micro-frontend/subapp-vue/
+          VITE_DOCS_URL: /micro-frontend/docs/
         run: pnpm run build:pages
 
       - name: Upload Pages artifact

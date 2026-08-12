@@ -18,6 +18,7 @@ const runtimeMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("lucide", () => ({
+  BookOpen: {},
   Boxes: {},
   Database: {},
   Home: {},
