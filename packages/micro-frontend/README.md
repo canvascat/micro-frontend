@@ -51,7 +51,7 @@ runtime.start();
 
 运行时通过 `fetch` 获取 `url` 对应的 HTML，解析其中的 `<style>`、stylesheet `<link>`、`<script>` 和 `<body>`。HTML 中的外部脚本、stylesheet，以及 CSS `url(...)` 相对路径都会以各自的子应用资源地址为基准解析，避免错误地落到主应用域名。
 
-子应用构建产物应保留一个可直接执行的经典脚本入口。`apps/subapp-basic` 的 Vite+ 配置将入口构建为 IIFE，并在最终 HTML 中使用普通 `<script src="...">`；不要把需要浏览器原生 module graph 的源码入口直接交给运行时执行。
+子应用构建产物应保留一个可直接执行的经典脚本入口。`apps/subapp-basic` 使用 Rspack 提供开发服务与构建（`rspack serve` / `rspack build`），产出经典脚本入口，并在最终 HTML 中使用普通 `<script src="...">`；不要把需要浏览器原生 module graph 的源码入口直接交给运行时执行。
 
 ## micro-app 生命周期
 

@@ -21,7 +21,7 @@ vp install
 
 ## 本地开发
 
-运行以下命令会先构建 `micro-frontend` 包和子应用，再并行启动主应用开发服务与子应用产物预览服务：
+运行以下命令会先构建 `micro-frontend` 包，再并行启动主应用 Vite 开发服务与子应用 Rspack 开发服务：
 
 ```powershell
 vp run dev
@@ -32,7 +32,7 @@ vp run dev
 - 主应用：`http://localhost:5173/`
 - 子应用 HTML 入口：`http://localhost:5174/`
 
-打开主应用后，通过 `#/` 查看主应用首页，通过 `#/app/basic` 加载基础子应用。端口使用 `strictPort`，若 `5173` 或 `5174` 已被占用，开发服务会直接报错，避免主子应用地址悄然变化。
+主应用由 Vite 提供开发服务；子应用由 Rspack（`rspack serve`）在开发期直接提供经典 IIFE HTML 入口，无需预先构建产物再预览。打开主应用后，通过 `#/` 查看主应用首页，通过 `#/app/basic` 加载基础子应用。端口使用 `strictPort`，若 `5173` 或 `5174` 已被占用，开发服务会直接报错，避免主子应用地址悄然变化。
 
 ## 完整验证
 
