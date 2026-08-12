@@ -43,7 +43,7 @@ runtime.start();
 
 - `name` 在当前页面中必须唯一。
 - `route` 可传字符串或 `(location: Location) => boolean`，用于决定何时挂载和卸载子应用。示例使用 Hash 路由，切换 `#/` 与 `#/app/basic` 不需要服务端回退配置。
-- `url` 必须指向子应用的完整 HTML 入口，而不是 JavaScript entry。跨域开发或部署时，子应用服务需要允许主应用获取 HTML、样式和脚本。
+- `url` 必须指向子应用的完整 HTML 入口，而不是 JavaScript entry。跨域开发或部署时，子应用服务需要允许主应用获取 HTML、样式和脚本；以 `apps/subapp-basic` 为例，需使用 `rspack serve` 启动开发服务，`rspack preview` 不会附带 CORS 响应头，无法用于主子应用跨域联调。
 - `loading(show)` 在加载开始时收到 `true`，并在成功或失败后收到 `false`，适合维护稳定的 loading 状态。
 - `error(error)` 接收 HTML 或资源加载阶段的异常。回调中应提供用户可见的错误状态；异常仍会交给应用调度器处理。
 

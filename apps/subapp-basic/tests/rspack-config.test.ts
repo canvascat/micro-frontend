@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vite-plus/test";
-import subappConfigModule from "../rspack.config.ts";
+import subappConfigModule, { htmlPluginOptions } from "../rspack.config.ts";
 
 type RspackConfig = {
   output?: {
@@ -54,6 +54,10 @@ test("子应用开发服务固定 5174 并允许跨域加载", async () => {
   expect(subappConfig.devServer?.port).toBe(5174);
   expect(subappConfig.devServer?.headers?.["Access-Control-Allow-Origin"]).toBe("*");
   expect(subappConfig.devServer?.hot).toBe(true);
+});
+
+test("HTML 入口使用阻塞式脚本加载，避免运行时按 defer/module 语义解析", () => {
+  expect(htmlPluginOptions.scriptLoading).toBe("blocking");
 });
 
 test("子应用构建为未压缩的单文件经典 IIFE 产物", async () => {
