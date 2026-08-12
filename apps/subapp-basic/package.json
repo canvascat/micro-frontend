@@ -6,7 +6,8 @@
     "dev": "vp dev",
     "preview": "vp preview",
     "build": "tsc --noEmit && vp build",
-    "check": "vp check"
+    "check": "vp check",
+    "test": "vp test"
   },
   "dependencies": {
     "lucide": "catalog:",
