@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp dev",
-    "preview": "vp preview",
-    "build": "tsc --noEmit && vp build",
+    "dev": "rspack serve",
+    "preview": "rspack preview",
+    "build": "tsc --noEmit && rspack build",
     "check": "vp check",
     "test": "vp test"
   },
@@ -14,6 +14,9 @@
     "micro-frontend": "workspace:*"
   },
   "devDependencies": {
+    "@rspack/cli": "catalog:",
+    "@rspack/core": "catalog:",
+    "@rspack/dev-server": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

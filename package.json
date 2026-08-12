@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "ready": "vp check && vp run -r test && vp run -r build",
-    "dev": "vp run micro-frontend#build && vp run subapp-basic#build && vp run -F ./apps/* --parallel dev",
+    "dev": "vp run micro-frontend#build && vp run -F ./apps/* --parallel dev",
     "prepare": "vp config"
   },
   "devDependencies": {

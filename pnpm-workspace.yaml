@@ -6,6 +6,9 @@ packages:
 catalogMode: prefer
 
 catalog:
+  "@rspack/cli": ^2.1.9
+  "@rspack/core": ^2.1.9
+  "@rspack/dev-server": ^2.2.0
   "@types/node": ^26
   happy-dom: ^20.10.6
   lucide: ^1.24.0
@@ -19,3 +22,21 @@ peerDependencyRules:
     - vite
   allowedVersions:
     vite: "*"
+minimumReleaseAgeExclude:
+  - "@rspack/binding-darwin-arm64@2.1.9"
+  - "@rspack/binding-darwin-x64@2.1.9"
+  - "@rspack/binding-linux-arm64-gnu@2.1.9"
+  - "@rspack/binding-linux-arm64-musl@2.1.9"
+  - "@rspack/binding-linux-ppc64-gnu@2.1.9"
+  - "@rspack/binding-linux-riscv64-gnu@2.1.9"
+  - "@rspack/binding-linux-riscv64-musl@2.1.9"
+  - "@rspack/binding-linux-s390x-gnu@2.1.9"
+  - "@rspack/binding-linux-x64-gnu@2.1.9"
+  - "@rspack/binding-linux-x64-musl@2.1.9"
+  - "@rspack/binding-wasm32-wasi@2.1.9"
+  - "@rspack/binding-win32-arm64-msvc@2.1.9"
+  - "@rspack/binding-win32-ia32-msvc@2.1.9"
+  - "@rspack/binding-win32-x64-msvc@2.1.9"
+  - "@rspack/binding@2.1.9"
+  - "@rspack/cli@2.1.9"
+  - "@rspack/core@2.1.9"
