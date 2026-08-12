@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "rspack serve",
+    "dev:pages": "PAGES_BASE=/micro-frontend/ rspack serve",
     "preview": "rspack preview",
     "build": "tsc --noEmit && rspack build",
     "check": "vp check",

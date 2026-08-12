@@ -13,6 +13,12 @@ function resolveProductionPublicPath(): string {
   return `${normalized}subapp/`;
 }
 
+function resolveDevPublicPath(): string {
+  // 与 GitHub Pages 一致：使用站点相对 publicPath，便于本地复现相对入口 URL 问题
+  if (process.env.PAGES_BASE) return resolveProductionPublicPath();
+  return `http://localhost:${PORT}/`;
+}
+
 export const htmlPluginOptions = {
   template: "./index.html",
   scriptLoading: "blocking" as const,
@@ -27,8 +33,7 @@ const config: Configuration = {
     path: path.join(rootDir, "dist"),
     filename: "main.js",
     cssFilename: "main.css",
-    // 开发服务嵌入主应用时 HMR 必须回到子应用源；构建产物按 PAGES_BASE（缺省为 "/"）。
-    publicPath: isDevServer ? `http://localhost:${PORT}/` : resolveProductionPublicPath(),
+    publicPath: isDevServer ? resolveDevPublicPath() : resolveProductionPublicPath(),
     iife: true,
   },
   resolve: {

@@ -85,9 +85,13 @@ const fetchHtml = (url: string) => {
 };
 
 export const loadHtml = async (url: string) => {
-  return fetchHtml(url).then((htmlStr) => {
+  // GitHub Pages 等场景常传入站点相对路径（如 /micro-frontend/subapp/）。
+  // URL 构造函数要求 base 必须是绝对 URL，否则会抛 Invalid base URL。
+  const absoluteUrl = new URL(url, nativeLocation.href).href;
+
+  return fetchHtml(absoluteUrl).then((htmlStr) => {
     if (!htmlStr) {
-      throw new Error(`HTML is empty: ${url}`);
+      throw new Error(`HTML is empty: ${absoluteUrl}`);
     }
 
     const root = wrapElement(htmlStr, "html");
@@ -96,9 +100,9 @@ export const loadHtml = async (url: string) => {
     const scripts = Array.from(root.querySelectorAll<HTMLScriptElement>("script"));
 
     return Promise.all([
-      loadStyles(styles, url),
-      loadLinks(links, url),
-      loadScripts(scripts, url),
+      loadStyles(styles, absoluteUrl),
+      loadLinks(links, absoluteUrl),
+      loadScripts(scripts, absoluteUrl),
     ]).then((assets) => {
       const [styles, links, scripts] = assets;
 

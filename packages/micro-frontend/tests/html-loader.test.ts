@@ -110,3 +110,36 @@ test("网络异常时保留原始错误作为 cause", async () => {
   });
   expect((rejection as Error).cause).toBe(networkError);
 });
+
+test("相对路径入口会相对当前页面解析，避免 Invalid base URL", async () => {
+  const entryUrl = new URL("/micro-frontend/subapp/", window.location.href).href;
+  const cssUrl = new URL("/micro-frontend/subapp/main.css", window.location.href).href;
+  const jsUrl = new URL("/micro-frontend/subapp/main.js", window.location.href).href;
+
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = getRequestUrl(input);
+    if (url === entryUrl) {
+      return new Response(`
+        <html><head>
+          <link rel="stylesheet" href="/micro-frontend/subapp/main.css">
+        </head><body><main id="child"></main>
+        <script src="/micro-frontend/subapp/main.js"></script></body></html>
+      `);
+    }
+    if (url === cssUrl) {
+      return new Response(".ok{}");
+    }
+    if (url === jsUrl) {
+      return new Response("window.loaded = true;");
+    }
+    return new Response("不存在", { status: 404 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = await loadHtml("/micro-frontend/subapp/");
+  expect(fetchMock).toHaveBeenCalledWith(entryUrl, {
+    cache: "no-store",
+  });
+  expect(result.links[0].url).toBe(cssUrl);
+  expect(result.scripts[0].url).toBe(jsUrl);
+});

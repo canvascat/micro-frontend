@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
+    "dev:pages": "PAGES_BASE=/micro-frontend/ VITE_SUBAPP_URL=/micro-frontend/subapp/ vp dev",
     "build": "tsc --noEmit && vp build",
     "check": "vp check"
   },

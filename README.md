@@ -34,6 +34,14 @@ vp run dev
 
 主应用由 Vite 提供开发服务；子应用由 Rspack（`rspack serve`）在开发期直接提供经典 IIFE HTML 入口，无需预先构建产物再预览。打开主应用后，通过 `#/` 查看主应用首页，通过 `#/app/basic` 加载基础子应用。主应用（Vite）端口使用 `strictPort`；子应用（Rspack）端口在 `rspack.config.ts` 中固定为 `5174`。两侧端口一旦被占用都会直接报错退出，不会自动切换到其他端口，避免主子应用地址悄然变化。
 
+若要本地复现 GitHub Pages 的相对 base 路径（`/micro-frontend/` + `/micro-frontend/subapp/`），使用：
+
+```powershell
+vp run dev:pages
+```
+
+然后打开 `http://localhost:5173/micro-frontend/#/app/basic`。主应用会把 `/micro-frontend/subapp` 代理到 `5174`，子应用入口与 Pages 一样使用站点相对路径。
+
 > **注意（CORS）**：`rspack preview`（预览已构建产物）不会附带 `Access-Control-Allow-Origin` 等 CORS 响应头，这是 Rspack CLI 的已知限制——只有 `rspack serve` 才会应用 `rspack.config.ts` 里配置的 `devServer.headers`。因此主子应用跨域联调请使用 `rspack serve`（即 `vp run dev`），不要单独依赖 `rspack preview` 验证跨域加载效果。
 
 ## 部署到 GitHub Pages
