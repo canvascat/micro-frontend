@@ -36,6 +36,23 @@ vp run dev
 
 > **注意（CORS）**：`rspack preview`（预览已构建产物）不会附带 `Access-Control-Allow-Origin` 等 CORS 响应头，这是 Rspack CLI 的已知限制——只有 `rspack serve` 才会应用 `rspack.config.ts` 里配置的 `devServer.headers`。因此主子应用跨域联调请使用 `rspack serve`（即 `vp run dev`），不要单独依赖 `rspack preview` 验证跨域加载效果。
 
+## 部署到 GitHub Pages
+
+仓库通过 GitHub Actions 将主应用与子应用组装为同域静态站点并发布到 Pages：
+
+- 站点根：`https://canvascat.github.io/micro-frontend/`
+- 子应用：`https://canvascat.github.io/micro-frontend/subapp/`
+
+本地可复现同样产物：
+
+```powershell
+vp run build:pages
+```
+
+默认 `PAGES_BASE=/micro-frontend/`、`VITE_SUBAPP_URL=/micro-frontend/subapp/`。构建结果在 `site/`。首次启用需在仓库 Settings → Pages → Source 选择 **GitHub Actions**。
+
+推送到 `main` 或手动运行 workflow `Deploy GitHub Pages` 即可发布。
+
 ## 完整验证
 
 提交前运行工作区完整验收：
