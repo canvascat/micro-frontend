@@ -8,6 +8,31 @@ type Message = { text: string; sentAt: string };
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("主应用挂载点不存在: #app");
 
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+function joinBase(path = ""): string {
+  const cleaned = path.replace(/^\/+/, "");
+  if (!cleaned) return base === "/" ? "/" : base;
+  return `${base}${cleaned}`.replace(/\/{2,}/g, "/");
+}
+
+function matchPrefix(prefix: string) {
+  return (location: Location) => {
+    const pathname = location.pathname.replace(/\/+$/, "") || "/";
+    const target = joinBase(prefix).replace(/\/+$/, "") || "/";
+    return pathname === target || pathname.startsWith(`${target}/`);
+  };
+}
+
+const routes = {
+  home: joinBase(),
+  basic: joinBase("app/basic"),
+  react: joinBase("app/react"),
+  vue: joinBase("app/vue"),
+} as const;
+
 app.innerHTML = `
   <div class="app-shell">
     <header class="topbar">
@@ -15,8 +40,10 @@ app.innerHTML = `
       <div class="runtime-status"><span aria-hidden="true"></span><strong id="runtime-status">等待路由</strong></div>
     </header>
     <aside class="sidebar" aria-label="主导航">
-      <a href="#/" data-route="home"><i data-lucide="home"></i><span>主应用首页</span></a>
-      <a href="#/app/basic" data-route="subapp"><i data-lucide="boxes"></i><span>基础子应用</span></a>
+      <a href="${routes.home}" data-route="home"><i data-lucide="home"></i><span>主应用首页</span></a>
+      <a href="${routes.basic}" data-route="basic"><i data-lucide="boxes"></i><span>基础子应用</span></a>
+      <a href="${routes.react}" data-route="react"><i data-lucide="boxes"></i><span>React 子应用</span></a>
+      <a href="${routes.vue}" data-route="vue"><i data-lucide="boxes"></i><span>Vue 子应用</span></a>
     </aside>
     <main class="workspace">
       <section class="control-band" aria-labelledby="controls-title">
@@ -98,7 +125,9 @@ function appendEvent(source: string, text: string, sentAt = new Date().toISOStri
 }
 
 const runtime = new MicroFrontend(".micro-app-container");
-const subappUrl = import.meta.env.VITE_SUBAPP_URL ?? "http://localhost:5174/";
+const subappBasicUrl = import.meta.env.VITE_SUBAPP_URL ?? "http://localhost:5174/";
+const subappReactUrl = import.meta.env.VITE_SUBAPP_REACT_URL ?? "http://localhost:5175/";
+const subappVueUrl = import.meta.env.VITE_SUBAPP_VUE_URL ?? "http://localhost:5176/";
 
 const initialProfile: Profile = { name: "林川", role: "平台工程师" };
 setGlobalData("demo.profile", initialProfile);
@@ -111,20 +140,26 @@ subscribeEvent<Message>("demo.child-message", (event) => {
   appendEvent("子应用", event?.text ?? "", event?.sentAt);
 });
 
-runtime.registerApp({
-  name: "subapp-basic",
-  route: (location) => location.hash.startsWith("#/app/basic"),
-  url: subappUrl,
-  loading: (show) => {
-    if (show) {
-      clearError();
-      setStatus("加载中");
-    } else if (!hasRuntimeError) {
-      setStatus("等待挂载");
-    }
-  },
-  error: (error) => showError(error instanceof Error ? error.message : String(error)),
-});
+function registerChild(name: string, prefix: string, url: string): void {
+  runtime.registerApp({
+    name,
+    route: matchPrefix(prefix),
+    url,
+    loading: (show) => {
+      if (show) {
+        clearError();
+        setStatus("加载中");
+      } else if (!hasRuntimeError) {
+        setStatus("等待挂载");
+      }
+    },
+    error: (error) => showError(error instanceof Error ? error.message : String(error)),
+  });
+}
+
+registerChild("subapp-basic", "app/basic", subappBasicUrl);
+registerChild("subapp-react", "app/react", subappReactUrl);
+registerChild("subapp-vue", "app/vue", subappVueUrl);
 runtime.start();
 
 document.querySelector<HTMLFormElement>("#profile-form")?.addEventListener("submit", (event) => {
@@ -151,15 +186,42 @@ document.querySelector<HTMLFormElement>("#message-form")?.addEventListener("subm
   appendEvent("主应用", text, message.sentAt);
 });
 
+function activeRouteKey(): string {
+  if (matchPrefix("app/basic")(window.location)) return "basic";
+  if (matchPrefix("app/react")(window.location)) return "react";
+  if (matchPrefix("app/vue")(window.location)) return "vue";
+  return "home";
+}
+
 function updateNavigation(): void {
-  const childActive = window.location.hash.startsWith("#/app/basic");
+  const active = activeRouteKey();
   document.querySelectorAll<HTMLAnchorElement>("[data-route]").forEach((link) => {
-    const active = link.dataset.route === (childActive ? "subapp" : "home");
-    if (active) link.setAttribute("aria-current", "page");
+    if (link.dataset.route === active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
 }
 
-window.addEventListener("hashchange", updateNavigation);
-if (!window.location.hash) window.location.hash = "#/";
+function normalizePath(pathname: string): string {
+  if (pathname.length > 1 && pathname.endsWith("/")) return pathname.slice(0, -1);
+  return pathname || "/";
+}
+
+document.querySelector(".sidebar")?.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const link = target.closest<HTMLAnchorElement>("a[data-route]");
+  if (!link || link.origin !== window.location.origin) return;
+  event.preventDefault();
+  // 与 Pages base（如 /micro-frontend/）对齐：用 link 解析后的绝对路径，避免相对 base 偏差
+  const nextPath = normalizePath(link.pathname);
+  const currentPath = normalizePath(window.location.pathname);
+  const next = `${nextPath}${link.search}${link.hash}`;
+  const current = `${currentPath}${window.location.search}${window.location.hash}`;
+  if (next !== current) {
+    window.history.pushState(null, "", `${link.pathname}${link.search}${link.hash}`);
+  }
+  updateNavigation();
+});
+
+window.addEventListener("popstate", updateNavigation);
 updateNavigation();

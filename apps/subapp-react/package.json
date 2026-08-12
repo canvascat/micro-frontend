@@ -1,0 +1,29 @@
+{
+  "name": "subapp-react",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "rspack serve",
+    "dev:pages": "PAGES_BASE=/micro-frontend/ APP_BASENAME=/micro-frontend/app/react rspack serve",
+    "preview": "rspack preview",
+    "build": "tsc --noEmit && rspack build",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "micro-frontend": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@rspack/cli": "catalog:",
+    "@rspack/core": "catalog:",
+    "@rspack/dev-server": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

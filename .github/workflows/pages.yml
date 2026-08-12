@@ -39,6 +39,8 @@ jobs:
         env:
           PAGES_BASE: /micro-frontend/
           VITE_SUBAPP_URL: /micro-frontend/subapp/
+          VITE_SUBAPP_REACT_URL: /micro-frontend/subapp-react/
+          VITE_SUBAPP_VUE_URL: /micro-frontend/subapp-vue/
         run: pnpm run build:pages
 
       - name: Upload Pages artifact

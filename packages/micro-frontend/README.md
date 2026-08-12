@@ -27,7 +27,7 @@ const runtime = new MicroFrontend(".micro-app-container");
 
 const config: MicroAppConfig = {
   name: "subapp-basic",
-  route: (location) => location.hash.startsWith("#/app/basic"),
+  route: (location) => location.pathname.startsWith("/app/basic"),
   url: "http://localhost:5174/",
   loading: (show) => {
     document.body.toggleAttribute("data-loading", show);

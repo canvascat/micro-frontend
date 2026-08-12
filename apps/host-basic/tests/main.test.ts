@@ -76,7 +76,7 @@ describe("host-basic 交互", () => {
     vi.setSystemTime(new Date("2026-07-13T08:00:00.000Z"));
     runtimeMocks.subscribers.clear();
     document.body.innerHTML = '<div id="app"></div>';
-    window.location.hash = "#/";
+    window.history.replaceState(null, "", "/");
     await import("../src/main.ts");
   });
 
@@ -116,15 +116,23 @@ describe("host-basic 交互", () => {
     expect(document.querySelector("#child-status")?.textContent).toBe("已卸载");
   });
 
-  test("Hash 切换时仅当前导航项标记为 page", () => {
+  test("History 切换时仅当前导航项标记为 page", () => {
     expect(currentRoutes()).toEqual(["home"]);
 
-    window.location.hash = "#/app/basic";
-    window.dispatchEvent(new Event("hashchange"));
-    expect(currentRoutes()).toEqual(["subapp"]);
+    window.history.pushState(null, "", "/app/basic");
+    window.dispatchEvent(new Event("popstate"));
+    expect(currentRoutes()).toEqual(["basic"]);
 
-    window.location.hash = "#/other";
-    window.dispatchEvent(new Event("hashchange"));
+    window.history.pushState(null, "", "/app/react");
+    window.dispatchEvent(new Event("popstate"));
+    expect(currentRoutes()).toEqual(["react"]);
+
+    window.history.pushState(null, "", "/app/vue");
+    window.dispatchEvent(new Event("popstate"));
+    expect(currentRoutes()).toEqual(["vue"]);
+
+    window.history.pushState(null, "", "/");
+    window.dispatchEvent(new Event("popstate"));
     expect(currentRoutes()).toEqual(["home"]);
   });
 

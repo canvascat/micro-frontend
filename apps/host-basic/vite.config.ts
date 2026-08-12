@@ -2,22 +2,32 @@ import { defineConfig } from "vite-plus";
 
 const pagesBase = process.env.PAGES_BASE;
 const base = pagesBase ? (pagesBase.endsWith("/") ? pagesBase : `${pagesBase}/`) : "/";
-const subappProxyPath = `${base.replace(/\/$/, "")}/subapp`;
+const root = base.replace(/\/$/, "");
 
 export default defineConfig({
   base,
   server: {
     port: 5173,
     strictPort: true,
-    // Pages 同款相对路径：子应用在 5174 上也挂在 /micro-frontend/subapp 下，代理时保留路径
     proxy:
       base === "/"
         ? undefined
         : {
-            [subappProxyPath]: {
+            [`${root}/subapp`]: {
               target: "http://127.0.0.1:5174",
               changeOrigin: true,
             },
+            [`${root}/subapp-react`]: {
+              target: "http://127.0.0.1:5175",
+              changeOrigin: true,
+            },
+            [`${root}/subapp-vue`]: {
+              target: "http://127.0.0.1:5176",
+              changeOrigin: true,
+            },
           },
+  },
+  test: {
+    include: ["tests/**/*.test.ts"],
   },
 });

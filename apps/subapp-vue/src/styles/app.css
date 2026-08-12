@@ -1,0 +1,83 @@
+.subapp-shell {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  color: #1f2937;
+  background:
+    radial-gradient(circle at top left, rgba(16, 185, 129, 0.18), transparent 42%),
+    linear-gradient(165deg, #f3faf6, #ecfdf5 50%, #e8f8f1);
+  border-radius: 1rem;
+  min-height: 16rem;
+}
+
+.eyebrow {
+  margin: 0;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  color: #059669;
+}
+
+.subapp-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+
+.subapp-header h2 {
+  margin: 0.2rem 0 0;
+}
+
+.subnav {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.subnav a {
+  text-decoration: none;
+  color: #065f46;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.subnav a.active {
+  background: #059669;
+  color: white;
+}
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.78);
+  border-radius: 0.85rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.primary-button,
+.secondary-button {
+  appearance: none;
+  border: 0;
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.primary-button {
+  background: #059669;
+  color: white;
+}
+
+.secondary-button {
+  background: #d1fae5;
+  color: #065f46;
+}
