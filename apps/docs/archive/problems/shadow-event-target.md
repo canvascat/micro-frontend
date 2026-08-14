@@ -1,7 +1,5 @@
 # shadowDOM 事件冒泡 e.target 错误问题
 
-## 问题
-
 ## shadow dom 冒泡到 document 时，event.target 会指向 shadow dom 的根节点，导致事件处理函数无法正确获取 target。
 
 解决方案：

@@ -93,7 +93,7 @@ flowchart LR
 其中，platform 的路由变化对应于主路径的变化，而 app 的路由变化全部同步到 query 参数当中。而需要实现这一点，就需要通过 js 沙箱对 app 的 location 和 history 上的方法属性进行代理，让它们与 query 参数进行对应同步：
 
 1. 当路由发生改变时，从 query 中解析出 app 的路径信息，然后同步给 app。
-1. 当 app 内部进行跳转时，将 app 的路由同步到 query 参数当中。
+2. 当 app 内部进行跳转时，将 app 的路由同步到 query 参数当中。
 
 由于当前我们项目里单个页面最多只存在一个 app，并且共享路由的 url 相比于虚拟路由的 url 更加简洁清晰，所以采取共享路由即可。
 
@@ -116,9 +116,9 @@ flowchart LR
 最终，一个 html 大概可以分解为四部分：
 
 1. 所有的 scripts 脚本
-1. 所有的 styles 样式
-1. 所有的 links 样式
-1. 移除了 scripts/styles/links 的  html 模板。
+2. 所有的 styles 样式
+3. 所有的 links 样式
+4. 移除了 scripts/styles/links 的 html 模板。
 
 ::: tip
 `src/micro-frontend/loader/html-loader.ts`：
@@ -152,7 +152,7 @@ app 入口为 html 文件时我们称之为 html-entry，js-entry 顾名思义�
 
 ### namspace css
 
-比如  app1 里的 div { font-size: 14px }，会转换为 .app1 div { font-size: 14px }，在每个选择器前面加上一个命名空间 .app。
+比如 app1 里的 div { font-size: 14px }，会转换为 .app1 div { font-size: 14px }，在每个选择器前面加上一个命名空间 .app。
 
 这种方式只能解决 app 与 app 间的样式问题，以及保证 app 的样式不会影响到 platform，但是无法解决 platform 样式影响到 app 样式的问题。
 
@@ -185,25 +185,18 @@ app 入口为 html 文件时我们称之为 html-entry，js-entry 顾名思义�
 在 app 加载的流程中，我们拿到了 app 的 html，那么是不是直接将整个 html 塞进 shadow DOM 内部就能完成样式的隔离呢？实际上不可行的，会产生几个问题：
 
 1. link 标签直接放到 body 某个节点下面会发生什么？
-
-1. 答案是页面会产生闪烁，原因是浏览器会优先解析 head 标签下的 link 标签，而 body 下方的 link 只有在 DOM 被解析完后才会开始加载生效，导致样式晚于 DOM 加载。
-1. 因此，我们需要将所有的 link 标签转换为 style 标签，这也是为什么大家会看到 head 里一大堆 style 的原因。
-
-1. link 的 href 路径问题
-
-1. 从上面的 html 中我们可以看到 link 的 href 是相对路径。但是这个相对路径是相对于当前浏览器当前 url，而非本身 app 的部署地址。
-1. 所以，我们需要将 link 的 href 拼接上 app 的 url，用完整的路径去加载才是正确的。
-
-1. 路径其实还存在一个问题，link 的路径采用绝对路径是否可行？
-
-1. 理论上来讲也是可行的，app 的 url 拼接上绝对路径也能拿到最终的 app 资源的 url，但是这对 app 的路径有一定的要求，即不能有 basename 等前缀，否则绝对路径拼接 url 后会得到错误的静态资源。
-1. 我们现在的 app 部署的位置包含很长的路径，这个时候使用绝对路径就不是很合适了。这也是为什么 webpack 在生产环境下需要配置 publicPath 为 auto 的原因。
-
-1.  样式还有一个问题，那就是如果 css 里如果使用到了 ulr('./path/xxx')，由于 webpack 配置的 publicPath 为 auto，所以会生成一个相对路径的 url()。放到 shadowDOM 后，它默认是相对于浏览器的 url，导致静态资源找不到。这里主要分为两种情况：
-
-1. css 本身是在 style 里的，那么它本应该是相对于 app 的 url 的。
-1. css 本身是在 link 加载的样式里的，那么它本身的路径应该是相对于 link 的 href 路径的。
-1. 因此，我们需要将 css 中 url() 的语法进行改造，将它拼接成一个完整的 url。
+   - 答案是页面会产生闪烁，原因是浏览器会优先解析 head 标签下的 link 标签，而 body 下方的 link 只有在 DOM 被解析完后才会开始加载生效，导致样式晚于 DOM 加载。
+   - 因此，我们需要将所有的 link 标签转换为 style 标签，这也是为什么大家会看到 head 里一大堆 style 的原因。
+2. link 的 href 路径问题
+   - 从上面的 html 中我们可以看到 link 的 href 是相对路径。但是这个相对路径是相对于当前浏览器当前 url，而非本身 app 的部署地址。
+   - 所以，我们需要将 link 的 href 拼接上 app 的 url，用完整的路径去加载才是正确的。
+3. 路径其实还存在一个问题，link 的路径采用绝对路径是否可行？
+   - 理论上来讲也是可行的，app 的 url 拼接上绝对路径也能拿到最终的 app 资源的 url，但是这对 app 的路径有一定的要求，即不能有 basename 等前缀，否则绝对路径拼接 url 后会得到错误的静态资源。
+   - 我们现在的 app 部署的位置包含很长的路径，这个时候使用绝对路径就不是很合适了。这也是为什么 webpack 在生产环境下需要配置 publicPath 为 auto 的原因。
+4. 样式还有一个问题，那就是如果 css 里如果使用到了 ulr('./path/xxx')，由于 webpack 配置的 publicPath 为 auto，所以会生成一个相对路径的 url()。放到 shadowDOM 后，它默认是相对于浏览器的 url，导致静态资源找不到。这里主要分为两种情况：
+   - css 本身是在 style 里的，那么它本应该是相对于 app 的 url 的。
+   - css 本身是在 link 加载的样式里的，那么它本身的路径应该是相对于 link 的 href 路径的。
+   - 因此，我们需要将 css 中 url() 的语法进行改造，将它拼接成一个完整的 url。
 
 解决完以上的问题，基本上就可以解决样式隔离问题。
 
@@ -231,7 +224,7 @@ export function resolveCssRelativePath(code: string, src: string, base: string) 
 ```
 
 - 内联 `style`：`src` 为空，相对 App 的 html `url`
-- 原 `link`：`src` 为该 CSS 文件绝对地址，相对该文件改写  
+- 原 `link`：`src` 为该 CSS 文件绝对地址，相对该文件改写
   对应问题页：[背景图片地址错误](./problems/background-image-url)。
   :::
 
@@ -239,7 +232,7 @@ export function resolveCssRelativePath(code: string, src: string, base: string) 
 
 js 的隔离业界最常见的有两种方案，一种是 window 代理，另一种是 iframe。这里主要讲一下 window 代理的实现方式。
 
-以一段简单的代码为例，如 app 里通过 window.a  = 1; 对 window 进行赋值。如何才能让其不影响到全局的 window 呢？答案是 proxy +with
+以一段简单的代码为例，如 app 里通过 window.a = 1; 对 window 进行赋值。如何才能让其不影响到全局的 window 呢？答案是 proxy +with
 
 通过 proxy，我们可以创建一个 window 代理对象。在这个对象中，每次设置值时会设置到一个新对象上，而非原始的 window 上。在获取值时，优先从新对象上获取。新对象上没有时，才从原始 window 对象上获取。这样，我们既能访问原始的 window，又不会去篡改 window 上的变量。如下：
 
@@ -296,7 +289,7 @@ with(data/props/computed) {
 
 :::
 
-原因就在于，with 内部的变量都会去 proxyWindow 这个作用域中寻找，从而触发  proxyWindow 的 has 方法。比如简单的一句 console.log() 中的 console 也会去触发 has。
+原因就在于，with 内部的变量都会去 proxyWindow 这个作用域中寻找，从而触发 proxyWindow 的 has 方法。比如简单的一句 console.log() 中的 console 也会去触发 has。
 
 当整个 app 的 js 执行时，proxyWindow 的 has 方法触发过于频繁，导致性能下降。
 
@@ -372,9 +365,9 @@ unmount = () => {
 所以，我们需要对 document 做劫持处理。主要需要做以下几个处理：
 
 1. document 的所有查询操作都会被劫持，改为以 shadow root 开始往下查询，防止查询到外部节点然后将 html 添加到外部去了。
-1. document.head 指向 app-head 节点，document.body 指向 app-body 节点。
-1. document.head/body 添加节点的方式被劫持，让动态添加的 style/link/script 都会经过上面的隔离操作。
-1. document 上其他属性劫持。如 document.defaultView 指向的是 proxyWindow 而非全局 window。
+2. document.head 指向 app-head 节点，document.body 指向 app-body 节点。
+3. document.head/body 添加节点的方式被劫持，让动态添加的 style/link/script 都会经过上面的隔离操作。
+4. document 上其他属性劫持。如 document.defaultView 指向的是 proxyWindow 而非全局 window。
 
 ::: tip
 `sandbox/patchers/document/proxy-document.ts` 用 `Proxy(document, …)` 覆盖读写，例如：
@@ -463,15 +456,15 @@ webpack 的处理逻辑是，如果 js 在 script src 中执行，那么它是�
 
 有 platform 和 app 分别对应两个环境：
 
-    platform: [http://localhost:3005](http://localhost:3005)
+platform: [http://localhost:3005](http://localhost:3005)
 
-    app：[http://localhost:3000](http://localhost:3000)
+app：[http://localhost:3000](http://localhost:3000)
 
 现在，我想开发 app，并且需要用到 platform 的环境。
 
 当前的解决方案为：
 
-- 访问 /dev/index.html 路径，此时会代理到  [http://localhost:3005](http://localhost:3005), 即访问的是 platform 的代理。
+- 访问 /dev/index.html 路径，此时会代理到 [http://localhost:3005](http://localhost:3005), 即访问的是 platform 的代理。
 - platform 运行时，会加载远程的所有的 app。此时将当前 app 的地址重写到 [http://localhost:3000](http://localhost:3000)，这样 platform 加载的就是本地的 app 了。
 
 ### soucemap
@@ -487,17 +480,14 @@ sourceURL 可以让浏览器知道当前脚本对应的文件路径。而 source
 额外补充两个问题：
 
 1. 。
-
 2. shadowDOM 在浏览器 element 里调试时，会发现 xpath 格式搜索不生效，这个问题
-
-## 实际代码查看
 
 ## 开源方案
 
-1. 阿里：[qiankun](https://qiankun.umijs.org/guide) （共享路由 + namespace css + window 代理）
-1. 字节：[garfish](https://www.garfishjs.org/guide/) （与 qiankun 类似）
-1. 腾讯：[wujie](https://wujie-micro.github.io/doc/guide/)（虚拟路由 + shadowDOM +iframe）
-1. 京东：[micro-app](https://micro-zoe.github.io/micro-app/docs.html#/)（shadowDOM + winddow代理/iframe）
+1. 阿里：[qiankun](https://qiankun.umijs.org/guide) （共享路由 + namespace css + window 代理）
+2. 字节：[garfish](https://www.garfishjs.org/guide/) （与 qiankun 类似）
+3. 腾讯：[wujie](https://wujie-micro.github.io/doc/guide/)（虚拟路由 + shadowDOM +iframe）
+4. 京东：[micro-app](https://micro-zoe.github.io/micro-app/docs.html#/)（shadowDOM + winddow代理/iframe）
 
 ## 总结
 

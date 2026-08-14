@@ -3,9 +3,8 @@
 ## Platform 修改
 
 1. MicroFrontend 调整：
-
-1. 实例化 MicroFrontend 时需要传递 app 挂载容器 container，可以是选择器也可以是实际节点，比如 '.app-container'。
-1. MicroFrontend 移除 unloadApp 方法，app 卸载时不再将进行销毁。
+   - 实例化 MicroFrontend 时需要传递 app 挂载容器 container，可以是选择器也可以是实际节点，比如 '.app-container'。
+   - MicroFrontend 移除 unloadApp 方法，app 卸载时不再将进行销毁。
 
 ## App 修改
 

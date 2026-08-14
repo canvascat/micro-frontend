@@ -18,6 +18,11 @@ export default defineConfig({
   outDir: "dist",
   srcDir: ".",
   ignoreDeadLinks: [/^https?:\/\/localhost/],
+  markdown: {
+    image: {
+      lazyLoading: true,
+    },
+  },
   themeConfig: {
     nav: [
       { text: "指南", link: "/guide/getting-started" },

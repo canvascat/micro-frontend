@@ -12,10 +12,10 @@ html2canvas 已经2年未维护，基本不会再更新，所以只能修改其�
 
 主要修改 canvas/staking-context.ts 文件，粗略的解决思路是：
 
-1. 当 postition 为 fixed 的时候，找到根节点或者是找到 transform: xxx 的目标元素，将当前 stack 加入到目标元素中（因为 position: fixed 是相对于目标元素进行定位的）。
+1. 当 postition 为 fixed 的时候，找到根节点或者是找到 transform: xxx 的目标元素，将当前 stack 加入到目标元素中（因为 position: fixed 是相对于目标元素进行定位的）。
 
 ![image2024-2-28_15-3-8.png](../attachments/image2024-2-28_15-3-8.png)
 
-2. 绘制的时候，position: fixed 会被上层的 overflow: hidden 影响。所以还需要剔除 position: fixed 元素到 目标元素间 其他元素的 overflow: hidden 的影响。
+1. 绘制的时候，position: fixed 会被上层的 overflow: hidden 影响。所以还需要剔除 position: fixed 元素到 目标元素间 其他元素的 overflow: hidden 的影响。
 
 ![image2024-2-28_15-4-5.png](../attachments/image2024-2-28_15-4-5.png)

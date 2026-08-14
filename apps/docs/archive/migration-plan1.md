@@ -1,24 +1,20 @@
 # 微前端修改（方案一）
 
-##  Demo 地址
-
-- 当 platform 登录时才有登录 token
-
 ## Base 修改
 
-1.  micro-frontend 内部改造，主要影响 Platform 中 App 注册加载切换等。
-1.   应用间通信使用 @host/sdk 的 EventListener.on/trigger 方法。原来的 microFe 上的事件通知改为这两个方法。
-1.  请求 默认 baseUrl 由 ../  改为 /，让 api 直接访问绝对路径。
-1.  移除原有的 RemoteComponent ，改为 micro-frontend 中的新的 RemoteComponent。
-1.  增加 getGlobalData 和 setGlobalData 用于 app/platform 间共享数据。
+1. micro-frontend 内部改造，主要影响 Platform 中 App 注册加载切换等。
+2. 应用间通信使用 @host/sdk 的 EventListener.on/trigger 方法。原来的 microFe 上的事件通知改为这两个方法。
+3. 请求 默认 baseUrl 由 ../ 改为 /，让 api 直接访问绝对路径。
+4. 移除原有的 RemoteComponent ，改为 micro-frontend 中的新的 RemoteComponent。
+5. 增加 getGlobalData 和 setGlobalData 用于 app/platform 间共享数据。
 
 ## Shared 修改
 
-TODO: 使用新的 base/platform 对开发环境进行改造。
+TODO: 使用新的 base/platform 对开发环境进行改造。
 
 1. 移除 config.service.ts
-1. 移除 WidgetComponent
-1. 移除 microFe
+2. 移除 WidgetComponent
+3. 移除 microFe
 
 ## Widget 修改
 
@@ -27,8 +23,8 @@ TODO: 使用新的 base/platform 对开发环境进行改造。
 widget 采用 js 沙箱 + shadowDOM 形式隔离，此时不再需要联邦模块，故 widget 采用 umd 形式进行加载。
 
 1. 移除联邦模块，改用 umd 形式。
-1. 共享 React/ReactDOM 依赖。
-1. 移除 scss 前缀设置。
+2. 共享 React/ReactDOM 依赖。
+3. 移除 scss 前缀设置。
 
 ```js
 const webpackMerge = require("webpack-merge");
@@ -75,10 +71,10 @@ module.exports = (env, mode) => {
 
 ### Widget 修改
 
-1.   widget 中加载 widget 采用新的 micro-frontend 进行加载，升级 @host/sdk 即可。
-1.  microFe 的事件消息通知改为 @host/sdk 中 subscribeEvent/publishEvent 函数。
-1.  ConfigProvider 移除前缀设置。
-1.  注意：widget 中的 design 与 app 不再共享，那么 widget 是无法拿到 app 的 ConfigContext。如果需要传递其他参数，需要进行额外处理。
+1. widget 中加载 widget 采用新的 micro-frontend 进行加载，升级 @host/sdk 即可。
+2. microFe 的事件消息通知改为 @host/sdk 中 subscribeEvent/publishEvent 函数。
+3. ConfigProvider 移除前缀设置。
+4. 注意：widget 中的 design 与 app 不再共享，那么 widget 是无法拿到 app 的 ConfigContext。如果需要传递其他参数，需要进行额外处理。
 
 ### 开发调试修改
 
@@ -100,7 +96,7 @@ TODO
 
 ## App 修改
 
-###  打包修改
+### 打包修改
 
 1. 打包移除联邦模块，改为 html entry 启动。
    webpack.prod.js
@@ -134,7 +130,7 @@ module.exports = portFinder().then((port) => (env, argv) => {
   const webpackConfig = {
     output: {
 	  publicPath: isDevelopment ? '/' : 'auto'  // 开发环境下需要设置 publicPath，否则静态资源路径会存在问题。
-      path: path.resolve(srcPath, outDir),
+      path: path.resolve(srcPath, outDir),
       uniqueName: appName
     },
 
@@ -222,8 +218,8 @@ module.exports = portFinder().then((port) => (env, argv) => {
 ```
 
 1. 【App 暂不移除，移除后会影响到测试人员】组件库 scss 前缀配置改为正常的组件库前缀，不需要额外附加 app 前缀（见上面 webpack 配置）。
-1. 移除 i18n 的打包配置。i18n 本地化改为 import 直接导入（见上面 webpack 配置），并且 tsconfig.json 需要增加 i18n 和 config 的路径配置。
-1. 移除 entry.ts，入口文件改为  index.tsx 文件。
+2. 移除 i18n 的打包配置。i18n 本地化改为 import 直接导入（见上面 webpack 配置），并且 tsconfig.json 需要增加 i18n 和 config 的路径配置。
+3. 移除 entry.ts，入口文件改为 index.tsx 文件。
 
 ```js
 import { AppStarter } from '@application/app-starter';
@@ -254,8 +250,7 @@ Startup.start(appStarter, <App />, '.app');
 ### App 修改
 
 1. 修改 widget 的使用，同 Widget 的使用修改。只需要升级 @host/sdk 即可。
-
-1. WidgetComponent  被移除，统一使用 RemoteComponent
+   - WidgetComponent 被移除，统一使用 RemoteComponent
 
 ![image2024-2-23_18-2-23.png](./attachments/image2024-2-23_18-2-23.png)
 
@@ -268,11 +263,10 @@ Startup.start(appStarter, <App />, '.app');
 ![image2024-2-23_18-3-19.png](./attachments/image2024-2-23_18-3-19.png)
 
 1. platform 透传的属性修改。
-
-1. 移除 ConfigService，config.json 改为本地 import 导入。
-1. 移除 ConfigService，getLocaleResource 改为本地 import 导入。
-1. navigation 通过 app.storage 进行读取。其余参数通过 @host/sdk 中的 getGlobalData 函数获取。
-1. microFe 事件监听发布方法移除，改为 @host/sdk 中 EventListener.on/trigger 函数进行事件的监听和发布。
+   - 移除 ConfigService，config.json 改为本地 import 导入。
+   - 移除 ConfigService，getLocaleResource 改为本地 import 导入。
+   - navigation 通过 app.storage 进行读取。其余参数通过 @host/sdk 中的 getGlobalData 函数获取。
+   - microFe 事件监听发布方法移除，改为 @host/sdk 中 EventListener.on/trigger 函数进行事件的监听和发布。
 
 以上内容大部分需要在 application/app-starter.ts 中修改：
 **application/app-starter.ts**
@@ -330,8 +324,6 @@ export class AppStarter extends Starter {
 
 1. index.html 中移除 app-loading 相关内容，保留根节点即可。
 
- 
-
 ![image2024-3-1_16-48-10.png](./attachments/image2024-3-1_16-48-10.png)
 
 ### 调试修改
@@ -347,10 +339,9 @@ export class AppStarter extends Starter {
 ## Platform 修改
 
 1. 移除 platform 组件库样式前缀和 ConfigProvider 前缀
-1. 移除 microFe，使用 base 中的事件函数代替。
-1. App 注册加载切换方式变化：
-
-1. app 注册时，file 改为 url，为 app 的部署地址。
-1. app 注册时，不再传参到 app。比如 config.json/i18n 等等都由 app 自己拥有。但是 navigations 比较特殊，需要 platform 通过 app.storage 存到本地，然后 app 运行时读取。
+2. 移除 microFe，使用 base 中的事件函数代替。
+3. App 注册加载切换方式变化：
+   - app 注册时，file 改为 url，为 app 的部署地址。
+   - app 注册时，不再传参到 app。比如 config.json/i18n 等等都由 app 自己拥有。但是 navigations 比较特殊，需要 platform 通过 app.storage 存到本地，然后 app 运行时读取。
 
 <!-- TOC -->

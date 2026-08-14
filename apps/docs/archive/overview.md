@@ -35,7 +35,7 @@ App 能够独立运行，不用关心运行环境，不用关心约束，和对�
 
 shadowDOM 原生支持 css 样式的隔离，所以只需要将 App 的所有节点以包括 style 都添加到 shadowDOM 中，那么就能达到样式互不影响的目的。
 
-这里就有一个问题，App 静态的节点比较容易添加到 shadowDOM 中，如果是动态添加的节点则没那么容易直接添加到 shadowDOM 中。比如 App 中的抽屉，会自动挂载到 document.body 上，这个时候节点就超出了 app 的 shadowDOM 根节点范围。还有动态添加的  style 标签等等都存在同样的问题。
+这里就有一个问题，App 静态的节点比较容易添加到 shadowDOM 中，如果是动态添加的节点则没那么容易直接添加到 shadowDOM 中。比如 App 中的抽屉，会自动挂载到 document.body 上，这个时候节点就超出了 app 的 shadowDOM 根节点范围。还有动态添加的 style 标签等等都存在同样的问题。
 
 这个问题的根本原因在于 App 和 Platform 使用了同一个 document 对象。因此，App 使用 document 查询元素时实际上是以整个文档的根节点开始查询的，那么就有可能查询到 platform 的节点上，从而导致“App 的 js 修改了 Platform 的节点”的问题。某些项目中采用 window 代理来解决这个问题。
 
@@ -303,21 +303,15 @@ private createProxyDocument() {
 由于 platform 和 app 间使用 shadowDOM 和 window 代理进行隔离了，所以有一些点需要注意：
 
 1. App 变成了一个完全单独的项目，可以独立开发，不依赖于 Platform 进行启动。App 内部不能直接访问 Platform 的 dom 结构等等。
-
-1. App 也由联邦模块的形式被移除，改为正常的 app 开发。
-1. App config.json、locale 等静态配置不再依赖 platform，而是 App 自己处理。
-
-1. App 不再需要通过组件库前缀进行样式隔离。因为已经通过 shadowDOM 进行隔离。（但是测试人员建议还是先不移除，以免测试用例失效）
-1. 当 App 在 Platform 中时，应通过特定的方式进行 App 与 Platform 间的通信
-
-1. Platform 和 App 参数共享：
-
-1. 持久化传参：通过 localStorage  进行存储。
-1. 非持久化传参：base 提供 setGlobalData 和 getGlobalData 用于在全局 window 对象上存储变量。
-
-1. Platform 与 App 事件通信：
-
-1. 目前 base 提供了 subscribeEvent/publishEvent 方法，用于 platform/app 间的事件通信。其根本实现基于 window.addEventListener。后续会改为 EventListener.on/off 方法进行代替。
+   - App 也由联邦模块的形式被移除，改为正常的 app 开发。
+   - App config.json、locale 等静态配置不再依赖 platform，而是 App 自己处理。
+2. App 不再需要通过组件库前缀进行样式隔离。因为已经通过 shadowDOM 进行隔离。（但是测试人员建议还是先不移除，以免测试用例失效）
+3. 当 App 在 Platform 中时，应通过特定的方式进行 App 与 Platform 间的通信
+   - Platform 和 App 参数共享：
+     - 持久化传参：通过 localStorage 进行存储。
+     - 非持久化传参：base 提供 setGlobalData 和 getGlobalData 用于在全局 window 对象上存储变量。
+   - Platform 与 App 事件通信：
+     - 目前 base 提供了 subscribeEvent/publishEvent 方法，用于 platform/app 间的事件通信。其根本实现基于 window.addEventListener。后续会改为 EventListener.on/off 方法进行代替。
 
 ::: tip
 
@@ -327,15 +321,11 @@ private createProxyDocument() {
   :::
 
 1. App 在 Platform 中时，js 访问到的都是 window proxy 对象和 document proxy 对象。因此需要注意几点：
-
-1. window proxy:
-
-1. 已知问题：new MosueEvent() 中的  view 参数不能直接设置 window，因为它是一个 proxy 对象，MouseEvent 不支持传入 proxy 对象。
-
-1. document proxy:
-
-1. document 的查询都是以 App 的根节点开始进行查询，而非 platform 的根节点进行查询。
-1. document.body/head 也都是以 App 的根节点开始，构建的虚拟的 body/head 节点。
+   - window proxy:
+     - 已知问题：new MosueEvent() 中的 view 参数不能直接设置 window，因为它是一个 proxy 对象，MouseEvent 不支持传入 proxy 对象。
+   - document proxy:
+     - document 的查询都是以 App 的根节点开始进行查询，而非 platform 的根节点进行查询。
+     - document.body/head 也都是以 App 的根节点开始，构建的虚拟的 body/head 节点。
 
 详见：[微前端修改（方案一）](./migration-plan1)
 

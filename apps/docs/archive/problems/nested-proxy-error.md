@@ -16,7 +16,7 @@ A 为原始 window，B 为基于原始 window 的 proxyWindow，C 为基于 B �
 
 ![image2024-10-9_18-53-2.png](../attachments/image2024-10-9_18-53-2.png)
 
-但是 C 中定义完该属性后，就没法再次通过 defineProperty 设置值了，导致  can not redefined。
+但是 C 中定义完该属性后，就没法再次通过 defineProperty 设置值了，导致 can not redefined。
 
 另外，qiankun 中对 window 上的方法还会进行 rebindTarget2Fn 包装，包装多次后导致非法调用。
 

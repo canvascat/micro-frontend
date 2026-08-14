@@ -13,7 +13,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, extname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -167,7 +167,130 @@ function sanitizeText(text) {
   // 清理空列表项 / 多余空行
   out = out.replace(/^[ \t]*[-*]\s*$/gm, "");
   out = out.replace(/\n{3,}/g, "\n\n");
-  return out.trim() + "\n";
+  return formatMarkdown(out);
+}
+
+/**
+ * 统一归档 Markdown 排版：
+ * - 不间断空格、标题多余空白
+ * - 2 空格缩进的嵌套「1.」转为 4 空格无序列表（符合 CommonMark）
+ * - 顶层有序列表连续编号，并去掉条目间空行
+ * - 去掉脱敏后空掉的 Demo 段落
+ */
+function formatMarkdown(text) {
+  let out = text.replace(/\u00a0/g, " ");
+  out = out.replace(/目前\s+某些项目/g, "目前某些项目");
+  out = out.replace(/原某些项目\s+/g, "原某些项目");
+  out = out.replace(/^##\s+Demo 地址\n+(?:[ \t]*[-*].*\n+)*/im, "");
+
+  const lines = out.split("\n");
+  const result = [];
+  let inFence = false;
+  let topIndex = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+    const fence = line.trimStart().startsWith("```");
+    if (fence) {
+      inFence = !inFence;
+      topIndex = 0;
+      result.push(line);
+      continue;
+    }
+    if (inFence) {
+      result.push(line);
+      continue;
+    }
+
+    line = line.replace(/[ \t]+$/g, "");
+    line = line.replace(/^(#{1,6})[ \t]+/, (_, hashes) => `${hashes} `);
+
+    const numbered = line.match(/^([ \t]*)(\d+)\.[ \t]+(.*)$/);
+    if (numbered) {
+      const indentCols = numbered[1].replace(/\t/g, "  ").length;
+      const body = numbered[3].trim().replace(/ {2,}/g, " ");
+      const level = Math.floor(indentCols / 2);
+      if (level === 0) {
+        topIndex += 1;
+        result.push(`${topIndex}. ${body}`);
+      } else {
+        result.push(`${"    ".repeat(level)}- ${body}`);
+      }
+      continue;
+    }
+
+    const bullet = line.match(/^([ \t]*)[-*][ \t]+(.*)$/);
+    if (bullet) {
+      const indentCols = bullet[1].replace(/\t/g, "  ").length;
+      const body = bullet[2].trim().replace(/ {2,}/g, " ");
+      const level = Math.floor(indentCols / 2);
+      result.push(level === 0 ? `- ${body}` : `${"    ".repeat(level)}- ${body}`);
+      continue;
+    }
+
+    if (line.trim() === "") {
+      // 列表项之间的空行会拆开嵌套，直接丢掉
+      const prev = result[result.length - 1] ?? "";
+      const next = lines[i + 1] ?? "";
+      const prevIsList = /^(\d+\.|[ \t]*- )/.test(prev);
+      const nextIsList = /^[ \t]*(\d+\.|[-*])\s/.test(next);
+      if (prevIsList && nextIsList) continue;
+      topIndex = 0;
+      result.push("");
+      continue;
+    }
+
+    topIndex = 0;
+    if (line.includes("|")) {
+      result.push(line);
+      continue;
+    }
+    result.push(line.replace(/ {2,}/g, " "));
+  }
+
+  out = result.join("\n");
+  out = ensureHeadingSpacing(out);
+  out = dropEmptyHeadings(out);
+  out = out.replace(/\n{3,}/g, "\n\n");
+  return `${out.trim()}\n`;
+}
+
+function headingLevel(line) {
+  const match = line.match(/^(#{1,6}) /);
+  return match ? match[1].length : 0;
+}
+
+/** 仅删除后面紧跟同级或更高级标题、中间没有正文的空小节 */
+function dropEmptyHeadings(text) {
+  const lines = text.split("\n");
+  const kept = [];
+  for (let i = 0; i < lines.length; i++) {
+    const level = headingLevel(lines[i]);
+    if (!level || level === 1) {
+      kept.push(lines[i]);
+      continue;
+    }
+    let j = i + 1;
+    while (j < lines.length && lines[j].trim() === "") j += 1;
+    const nextLevel = j < lines.length ? headingLevel(lines[j]) : 1;
+    if (nextLevel && nextLevel <= level) continue;
+    kept.push(lines[i]);
+  }
+  return kept.join("\n");
+}
+
+function ensureHeadingSpacing(text) {
+  const lines = text.split("\n");
+  const kept = [];
+  for (const line of lines) {
+    const isHeading = headingLevel(line) > 0;
+    const prev = kept[kept.length - 1];
+    if (isHeading && prev && prev.trim() !== "" && headingLevel(prev) === 0) {
+      kept.push("");
+    }
+    kept.push(line);
+  }
+  return kept.join("\n");
 }
 
 function toArchiveHref(rawPath, fromRel) {

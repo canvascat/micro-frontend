@@ -6,7 +6,7 @@
 
 ## 问题原因
 
-排查后发现，Platform 中 svg-sprite-loader 会在  window 上设置一个 **SVG_SPRITE** 变量，然后将挂在节点设置为 body。
+排查后发现，Platform 中 svg-sprite-loader 会在 window 上设置一个 **SVG_SPRITE** 变量，然后将挂在节点设置为 body。
 
 当 App 执行时，发现 window 上有 **SVG_SPRITE** 变量，就会直接使用 platform 中设置的挂载节点。
 

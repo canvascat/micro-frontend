@@ -4,58 +4,38 @@
 
 ## 背景
 
-目前 某些项目中采用 Platform + App 的架构模式，Platform 作为应用的基座，通过 single-spa 加联邦模块的形式控制 App 的加载与卸载。但是这种架构模式下存在一些下文所列问题（原某些项目 问题汇总页）：
+目前某些项目中采用 Platform + App 的架构模式，Platform 作为应用的基座，通过 single-spa 加联邦模块的形式控制 App 的加载与卸载。但是这种架构模式下存在一些下文所列问题（原某些项目问题汇总页）：
 
 1. css 样式相互影响问题：
-
-1. 问题描述：当 Platform 加载和卸载 App 时，由于样式文件都是“全局”性质的，导致 Platform 和 App 间、不同 App 间的样式可能存在覆盖问题，并且这种影响是不可控的。
-1. 当前解决方案：
-
-1. 当前采用 App 前缀 + 组件前缀的方式进行解决。Platform 和 每个 App 都有各自的类名前缀，同时也包含各自的组件库前缀。样式覆盖时，使用各自的前缀进行覆盖，能够有效地减少 App 间样式相影响的问题。
-1. 此外，在 App 卸载时，当前方案会将相应的 App 样式文件卸载，以保证 App 间的样式互不影响。
-
-1. 当前方案的不足：
-
-1. 由于 Platform 与 App 存在嵌套关系，这种方式依然无法避免 Platform 的样式影响 App 样式的可能性。
-1. 需要组件库配合提供前缀的功能，目前 design 组件库提供了前缀的功能，但是 ui / shared 组件库未提供，对 ui / shared 进行样式覆盖依旧存在问题。
-1. 不能保证 App 资源加载和卸载的时序是完全正确的。
-1. 当前方案基于规范的约束，如果开发人员未遵循规范，依然会产生样式影响的问题。
-
-1. svg 命名重复问题
-
-1. 问题描述：由于 Platform / App 都采用 svg-sprite-loader 处理 svg，Platform / App 最终生成一个共同的 svg，如果 Platform / App 重名，就会产生 svg 被覆盖的问题。
-1. 当前解决方案：
-
-1. 当 App 卸载时，会人为的卸载对应的 svg 节点，类似于 css 的解决方案。
-1. 虽然卸载了 svg，但是又存在个别 App 卸载失败的问题，因此又在 Platform / App 打包的时候为 svg 加上统一前缀。
-
-1. 当前方案的不足：
-
-1. 该方案能解决问题，并未做到 Platform / App 资源间完全的隔离。
-
-1. js 文件名称冲突问题
-
-1. 问题描述：在联邦模块中，APP 将 shared 依赖打包后 chunkid（当前使用默认值：短数字 chunkid） 可能会出现相同的情况，导致 app2 根据 chunkid 加载到 app1 的 js。
-1. 当前解决方案：
-
-1. 通过 webpack 为打包后的 chunk id 加上项目前缀。
-
-1.  当前方案的不足：
-
-1. 同 svg 方案，资源未完全隔离
-
-1. js 异步操作问题
-
-1. 问题描述：如果 App 内部存在异步请求，当 App 卸载后，css 文件已经被卸载。此时异步请求拿到结果，打开弹出提示，会发现 css 样式已经不存在，导致弹窗内容显示异常。
-1. 当前解决方案：
-
-1. 统一对请求标记来源，当检测到为跨 App 时，不会响应请求结果。
-
-1. 当前方案的不足：
-
-1. 理想情况下，App 卸载后没有相关的  DOM 结构，js 的执行也不会对非 App 的 DOM 进行操作。这里只约束了请求这一种场景，但其他的异步操作也有可能会存在该问题。
-
-1. ...
+   - 问题描述：当 Platform 加载和卸载 App 时，由于样式文件都是“全局”性质的，导致 Platform 和 App 间、不同 App 间的样式可能存在覆盖问题，并且这种影响是不可控的。
+   - 当前解决方案：
+     - 当前采用 App 前缀 + 组件前缀的方式进行解决。Platform 和 每个 App 都有各自的类名前缀，同时也包含各自的组件库前缀。样式覆盖时，使用各自的前缀进行覆盖，能够有效地减少 App 间样式相影响的问题。
+     - 此外，在 App 卸载时，当前方案会将相应的 App 样式文件卸载，以保证 App 间的样式互不影响。
+   - 当前方案的不足：
+     - 由于 Platform 与 App 存在嵌套关系，这种方式依然无法避免 Platform 的样式影响 App 样式的可能性。
+     - 需要组件库配合提供前缀的功能，目前 design 组件库提供了前缀的功能，但是 ui / shared 组件库未提供，对 ui / shared 进行样式覆盖依旧存在问题。
+     - 不能保证 App 资源加载和卸载的时序是完全正确的。
+     - 当前方案基于规范的约束，如果开发人员未遵循规范，依然会产生样式影响的问题。
+2. svg 命名重复问题
+   - 问题描述：由于 Platform / App 都采用 svg-sprite-loader 处理 svg，Platform / App 最终生成一个共同的 svg，如果 Platform / App 重名，就会产生 svg 被覆盖的问题。
+   - 当前解决方案：
+     - 当 App 卸载时，会人为的卸载对应的 svg 节点，类似于 css 的解决方案。
+     - 虽然卸载了 svg，但是又存在个别 App 卸载失败的问题，因此又在 Platform / App 打包的时候为 svg 加上统一前缀。
+   - 当前方案的不足：
+     - 该方案能解决问题，并未做到 Platform / App 资源间完全的隔离。
+3. js 文件名称冲突问题
+   - 问题描述：在联邦模块中，APP 将 shared 依赖打包后 chunkid（当前使用默认值：短数字 chunkid） 可能会出现相同的情况，导致 app2 根据 chunkid 加载到 app1 的 js。
+   - 当前解决方案：
+     - 通过 webpack 为打包后的 chunk id 加上项目前缀。
+   - 当前方案的不足：
+     - 同 svg 方案，资源未完全隔离
+4. js 异步操作问题
+   - 问题描述：如果 App 内部存在异步请求，当 App 卸载后，css 文件已经被卸载。此时异步请求拿到结果，打开弹出提示，会发现 css 样式已经不存在，导致弹窗内容显示异常。
+   - 当前解决方案：
+     - 统一对请求标记来源，当检测到为跨 App 时，不会响应请求结果。
+   - 当前方案的不足：
+     - 理想情况下，App 卸载后没有相关的 DOM 结构，js 的执行也不会对非 App 的 DOM 进行操作。这里只约束了请求这一种场景，但其他的异步操作也有可能会存在该问题。
+5. ...
 
 综上，可以看出当前方案对 App 间静态资源如 dom / css / js 都做了特殊处理以达到隔离的目的。但是这些特殊处理会导致在进行 App 的开发时，会有许多的约束。一旦没有遵循相应的约束，就还是会产生相同的问题。
 
@@ -88,7 +68,7 @@
 以上目标对应的前提是：
 
 1. Platform 作为基座用于加载卸载 App，Platform 每次最多只会展示一个 App。
-1. 每个 App 可能会存在多个 Widget。
+2. 每个 App 可能会存在多个 Widget。
 
 ## 遍历已有方案
 
@@ -151,7 +131,7 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 
 基于以上几种方式进行组合，再结合业界已有方案，有以下理论可行方案：
 
-#### 方案一： css 命名空间 + scoped css + window 代理  + 共享路由
+#### 方案一： css 命名空间 + scoped css + window 代理 + 共享路由
 
 实现：
 
@@ -160,20 +140,13 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 
 目标实现：
 
-- 目标二： 
-
+- 目标二：
 - [x] 在不做太多隔离工作的情况下进行样式隔离
-
 - [x] App 间样式隔离
-
 - [x] Platform 与 App 样式隔离
-
 - [ ] App 与 Widget 间样式隔离
-
 - [x] svg 隔离
-
 - [x] App 技术栈统一的前提下，js 运行互不影响。
-
 - [x] App 接入方式统一
 
 优点：
@@ -193,22 +166,14 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 
 目标实现：
 
--  目标一：
-
+- 目标一：
 - [x] 样式隔离
-
 - [x] App 间样式隔离
-
 - [x] Platform 与 App 样式隔离
-
 - [ ] App 与 Widget 间样式隔离
-
 - [x] 元素隔离
-
 - [x] js 运行隔离
-
 - [x] App 技术栈无关
-
 - [x] App 无需关心是否被接入
 
 优点：
@@ -218,7 +183,7 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 
 缺点：
 
-- [qiankun 官方推荐不使用](https://github.com/umijs/qiankun/pull/1061)[ shadow DOM](https://github.com/umijs/qiankun/pull/1061)，[shadow-dom 与 react <17 兼容问题](https://github.com/umijs/qiankun/issues/2013)，(测试时没有发现有问题，业界通过 [react-shadow-dom-retarget-events](https://www.npmjs.com/package/react-shadow-dom-retarget-events) 解决）。
+- [qiankun 官方推荐不使用](https://github.com/umijs/qiankun/pull/1061)[ shadow DOM](https://github.com/umijs/qiankun/pull/1061)，[shadow-dom 与 react <17 兼容问题](https://github.com/umijs/qiankun/issues/2013)，(测试时没有发现有问题，业界通过 [react-shadow-dom-retarget-events](https://www.npmjs.com/package/react-shadow-dom-retarget-events) 解决）。
 - qiankun 还提到 shadow DOM 可能还会存在一些其他的兼容性问题，如 @font-face、 svg 等。
 
 #### 方案三：shadow DOM + iframe + 虚拟路由
@@ -227,22 +192,14 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 
 目标实现：
 
--  目标一：
-
+- 目标一：
 - [x] 样式隔离
-
 - [x] App 间样式隔离
-
 - [x] Platform 与 App 样式隔离
-
 - [ ] App 与 Widget 间样式隔离
-
 - [x] 元素隔离
-
 - [x] js 运行隔离
-
 - [x] App 技术栈无关
-
 - [x] App 无需关心是否被接入
 
 优点：
@@ -262,22 +219,14 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 
 目标实现：
 
--  目标一：
-
+- 目标一：
 - [x] 样式隔离
-
 - [x] App 间样式隔离
-
 - [x] Platform 与 App 样式隔离
-
 - [ ] App 与 Widget 间样式隔离
-
 - [x] 元素隔离
-
 - [x] js 运行隔离
-
 - [x] App 技术栈无关
-
 - [ ] App 无需关心是否被接入
 
 优点：
@@ -292,18 +241,15 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 
 ## 方案设计
 
-在以上方案中，方案一、方案二、方案三都能解决 Platfrom 与  App 间的隔离问题。方案二与方案三的区别在于 js 的隔离是采用 window proxy 还是 iframe。考虑到 window proxy 的方案在业界采用较多，相较于 iframe 的隔离方案更成熟，稳定性更好一些。所以针对目标一，采用方案二来实现。
+在以上方案中，方案一、方案二、方案三都能解决 Platfrom 与 App 间的隔离问题。方案二与方案三的区别在于 js 的隔离是采用 window proxy 还是 iframe。考虑到 window proxy 的方案在业界采用较多，相较于 iframe 的隔离方案更成熟，稳定性更好一些。所以针对目标一，采用方案二来实现。
 
 另外，考虑到 Widget 的存在，并且 Widget 理论上是需要共享运行环境的，所以Widget 之间仅需要做 css 的隔离即可。而 css 的隔离需要考虑 App 与 Widget 之间的嵌套关系，这种嵌套关系的样式隔离目前有两种解决方案：
 
 1. shadow DOM 隔离：
-
-1. shadow DOM 隔离的前提是需要约束 Widget 里的 dom 都在 Widget 当中。这个其实不大容易做到，因为很可能会用到一些使用了 document.body 的组件，从而导致样式失效。
-
-1. scoped css 隔离：
-
-1. scoped css 有一些本身存在的一些缺点没法解决，但放在 widget 之中似乎可以解决嵌套样式覆盖问题。比如 App 内除组件外的样式（即 App 用户覆盖的样式）在 webpack 打包时都采用 scoped css，让 App 中用户设置的样式不影响到 Widget。
-1. 这种方法的缺点是没法避免组件库之间的样式冲突问题。
+   - shadow DOM 隔离的前提是需要约束 Widget 里的 dom 都在 Widget 当中。这个其实不大容易做到，因为很可能会用到一些使用了 document.body 的组件，从而导致样式失效。
+2. scoped css 隔离：
+   - scoped css 有一些本身存在的一些缺点没法解决，但放在 widget 之中似乎可以解决嵌套样式覆盖问题。比如 App 内除组件外的样式（即 App 用户覆盖的样式）在 webpack 打包时都采用 scoped css，让 App 中用户设置的样式不影响到 Widget。
+   - 这种方法的缺点是没法避免组件库之间的样式冲突问题。
 
 如果 widget 能保证不使用 document.body 等内容，那么它将更适合 Widget 的隔离方案。否则，scoped css 会更好一些。考虑到 widget 的使用场景不同，对应的解决方法也不相同，以下方案主要针对 widget 可能会使用到 document.body 的情况考虑，并且允许 App 与 Widget 使用的组件库的都无前缀的情况，此时采用 scoped css 来隔离 widget 的样式。
 
@@ -383,7 +329,7 @@ flowchart LR
 
 ### 方案一：
 
-采用 shadow DOM  + window proxy + 虚拟路由的方案。
+采用 shadow DOM + window proxy + 虚拟路由的方案。
 
 #### 整体流程
 
@@ -442,7 +388,7 @@ flowchart TD
 
 ### 方案二：
 
-采用 scoped css + namespace css  + window proxy + 共享路由的方案。
+采用 scoped css + namespace css + window proxy + 共享路由的方案。
 
 #### 整体流程（共享路由）
 
@@ -458,7 +404,7 @@ flowchart LR
 
 实现目标：将 App 的 css 都添加 namespace，使 App 间样式不相互影响。
 
-核心实现逻辑：通过 webpack loader 处理所有 css 样式，将样式选择器前面加上当前项目的选择器（根命名空间），参考 [compileStyle](https://github.com/vuejs/component-compiler-utils/blob/master/lib/stylePlugins/scoped.ts)：
+核心实现逻辑：通过 webpack loader 处理所有 css 样式，将样式选择器前面加上当前项目的选择器（根命名空间），参考 [compileStyle](https://github.com/vuejs/component-compiler-utils/blob/master/lib/stylePlugins/scoped.ts)：
 **添加根命名空间**
 
 ```js
@@ -508,7 +454,7 @@ module.exports = function (source) {
 
 实现目标：将 Platfrom 的 css 打包为 scoped css，使其不影响 App 样式。将 App 用户设置的样式打包为 scoped css（不打包组件库样式，因为 scoped css 并不能处理组件库内部的一些 dangerouslySetInnerHTML），让其不影响 Widget。
 
-核心实现逻辑：Platform 打包时，为所有的  React 节点添加固定的属性，如 data-id-agent，为所有的 css 选择器添加属性约束，如 .demo[data-id-platform]。
+核心实现逻辑：Platform 打包时，为所有的 React 节点添加固定的属性，如 data-id-agent，为所有的 css 选择器添加属性约束，如 .demo[data-id-platform]。
 
 1. 所有节点添加属性的实现：[参考实现](https://github.com/gaoxiaoliangz/react-scoped-css/blob/main/packages/babel-plugin-react-scoped-css/index.js)
    **babel-plugin-scoped-element**
@@ -639,16 +585,15 @@ module.exports = function (source) {
 ```
 
 1. 已知问题
-
-1. dangerouslySetInnerHTML 无法通过编译时处理，只有通过全局样式覆盖或运行时时来处理。
-1. rc-tabs 添加的节点没有加属性，需排查。
-1. 一些全局文件比如 base.css 等加了 scoped 后由于 html 只能添加到 #app 以下，所以 body/html 等元素会失效。因此要采取某种策略解决该问题。
-1. 如果要进行样式覆盖时，由于 scss 不支持类似 >>> /deep/ 深度选择，因此需要采取其他策略解决覆盖问题，如注释语法，参考 micro-app。
-1. 在 platform 中加入该 loader 后，热更新时偶尔会出现样式错乱问题，webpack loader 热更新有一点问题，需要排查。
+   - dangerouslySetInnerHTML 无法通过编译时处理，只有通过全局样式覆盖或运行时时来处理。
+   - rc-tabs 添加的节点没有加属性，需排查。
+   - 一些全局文件比如 base.css 等加了 scoped 后由于 html 只能添加到 #app 以下，所以 body/html 等元素会失效。因此要采取某种策略解决该问题。
+   - 如果要进行样式覆盖时，由于 scss 不支持类似 >>> /deep/ 深度选择，因此需要采取其他策略解决覆盖问题，如注释语法，参考 micro-app。
+   - 在 platform 中加入该 loader 后，热更新时偶尔会出现样式错乱问题，webpack loader 热更新有一点问题，需要排查。
 
 方案一和方案二的主要区别在于是否采用 shadow DOM 和虚拟路由，这两个差异导致了 App 接入方式的不同。
 
-总的来说，shadow DOM 的隔离方式是优于 scoped css  + namespace css 的，它存在的 react 兼容性问题社区也有相应的解决方案。但是虚拟路由的方式虽然能让 App 达到完全独立，在 url 直观性上较差，且与已有项目的路径相差甚大。
+总的来说，shadow DOM 的隔离方式是优于 scoped css + namespace css 的，它存在的 react 兼容性问题社区也有相应的解决方案。但是虚拟路由的方式虽然能让 App 达到完全独立，在 url 直观性上较差，且与已有项目的路径相差甚大。
 
 因此，选择采用方案二（对应目标二），并且可以考虑采用 shadow DOM 的方式来进行 css 的隔离。
 
@@ -657,44 +602,29 @@ module.exports = function (source) {
 需要注意的一些问题：
 
 1. shadow DOM 可能存在一些未知的兼容性问题（react 事件兼容性问题可解决，主要考虑一些未知的可能存在的兼容性问题）。
-1. 采用 js 沙箱形式执行 js 有可能会导致调试变得困难。
-1. widget 使用场景的限制：
-
-1. 是否可以约束 widget 不用 document.body 去挂载一些弹窗等，也就是 widget 的节点都不逸出的情况。
-1. 是否允许 App 和 Widget 的组件库没有样式前缀等约束，也就是它们之间的可能的影响。
-
-1. scoped css 并不是一个完美的选择，它依赖于使用的技术栈，框架使用的方式，css 的引入方式等。
+2. 采用 js 沙箱形式执行 js 有可能会导致调试变得困难。
+3. widget 使用场景的限制：
+   - 是否可以约束 widget 不用 document.body 去挂载一些弹窗等，也就是 widget 的节点都不逸出的情况。
+   - 是否允许 App 和 Widget 的组件库没有样式前缀等约束，也就是它们之间的可能的影响。
+4. scoped css 并不是一个完美的选择，它依赖于使用的技术栈，框架使用的方式，css 的引入方式等。
 
 ## 下一步
 
 - [x] 路由分发
-
 - [x] App 加载、卸载
-
 - [x] window 代理
-
 - [x] window 全局变量隔离
-
 - [x] document 代理
-
 - [x] 将所有 App 节点约束到 App 内部
-
 - [x] 通过 window 代理来执行动态添加的 script
-
 - [x] 请求代理
-
 - [x] 应用间通信
 
 ## 问题记录
 
 - App
-
   - react 卸载时，如果单纯的移除节点和监听的事件，而不通过 unmountComponentAtNode 方法卸载的话，会导致代码还在内存中运行，下次 App 进来时仍然会在内存中渲染。暂时没弄明白为什么全局事件都移除了，内存中的 react 还能响应更新。
-
--  shadowDOM
-
+- shadowDOM
   - 事件冒泡到 document 后，e.target 为 shadowDOM，而不是内部的节点。
-
 - 组件库
-
   - uisearch 采用 body 为边界，导致计算的弹窗位置有问题。因为当为子应用时，body 不再与窗口一致。

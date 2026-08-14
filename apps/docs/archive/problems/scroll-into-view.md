@@ -13,7 +13,7 @@
 [https://github.com/umijs/qiankun/pull/2415/files](https://github.com/umijs/qiankun/pull/2415/files)
 
 1. 代理 Node.prototype 上的 parentNode 属性。如果当前处于子应用的运行环境，那么使用 parentNode 指向子应用的 proxyDocument，否则指向全局的 document。
-1. 判断子应用的运行环境的时候，通过 window 属性 get/set 的来全局设置。（这样虽然不一定准确，但是也没有更好的方法能去判断了）。
+2. 判断子应用的运行环境的时候，通过 window 属性 get/set 的来全局设置。（这样虽然不一定准确，但是也没有更好的方法能去判断了）。
 
 后来又产生问题：
 

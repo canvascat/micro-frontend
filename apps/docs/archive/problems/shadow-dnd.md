@@ -10,6 +10,6 @@
 
 针对该问题，可以通过 Object.defineProperty 来代理 event.target 对象，这样就不用返回一个 Proxy 对象，使得函数调用不报错。
 
-通过以上修改后，可以进行拖拽，但是拖拽后底部元素的动画丢失。排查原因为，react-beautify-dnd 中使用到了 document.documentElement.scrollHeight，而 base 中将 documentElement 指向的是 app 虚拟的 html 元素，导致  dnd 内部计算错误。
+通过以上修改后，可以进行拖拽，但是拖拽后底部元素的动画丢失。排查原因为，react-beautify-dnd 中使用到了 document.documentElement.scrollHeight，而 base 中将 documentElement 指向的是 app 虚拟的 html 元素，导致 dnd 内部计算错误。
 
 针对该问题，需要将 documentElement 指向全局的 HTML。因此后续使用 documentElement 时应以全局 html 为主。
