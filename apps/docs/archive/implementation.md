@@ -226,7 +226,7 @@ export function resolveCssRelativePath(code: string, src: string, base: string) 
 - 内联 `style`：`src` 为空，相对 App 的 html `url`
 - 原 `link`：`src` 为该 CSS 文件绝对地址，相对该文件改写
   对应问题页：[背景图片地址错误](./problems/background-image-url)。
-  :::
+:::
 
 ## js 隔离
 
@@ -388,7 +388,7 @@ get: (target, propKey, receiver) => {
 - `head/body` 指到 App 虚拟节点：弹层、动态 style 留在 Shadow 内
 - `appendChild` 等被改写：动态 script/link 再走 `transpileAssets`
 - `currentScript` / `scripts`：配合 webpack `publicPath: 'auto'`（[require 图片路径](./problems/require-image-path)）
-  :::
+:::
 
 如：
 

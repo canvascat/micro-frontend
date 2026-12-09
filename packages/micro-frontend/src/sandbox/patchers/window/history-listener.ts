@@ -10,7 +10,7 @@ declare global {
 
 export default function patch() {
   // FIXME umi unmount feature request
-  let rawHistoryListen = (_: unknown) => noop;
+  let rawHistoryListen: (listener: typeof noop) => () => void = () => noop;
   const historyListeners: Array<typeof noop> = [];
   const historyUnListens: Array<typeof noop> = [];
 

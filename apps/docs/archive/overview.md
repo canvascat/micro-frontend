@@ -318,7 +318,7 @@ private createProxyDocument() {
 - `publishEvent` / `subscribeEvent`：在 **nativeWindow** 上 `CustomEvent`，保证跨沙箱也能通
 - `setGlobalData` / `getGlobalData`：写在 nativeWindow 约定 key 上，非响应式共享
   详见 [微前端变动 · 代码对应](./api-changes)。
-  :::
+:::
 
 1. App 在 Platform 中时，js 访问到的都是 window proxy 对象和 document proxy 对象。因此需要注意几点：
    - window proxy:

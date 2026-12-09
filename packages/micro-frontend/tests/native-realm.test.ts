@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
+import { transformSync } from "esbuild";
 import { globalDataKey } from "../src/sandbox/constant.ts";
 
 type CommonJsRequire = (specifier: string) => unknown;
@@ -24,11 +24,10 @@ const executeCommonJsInSandbox = <T extends object>(
   },
 ): T => {
   const source = readFileSync(sourcePath, "utf8");
-  const { outputText } = transpileModule(source, {
-    compilerOptions: {
-      module: ModuleKind.CommonJS,
-      target: ScriptTarget.ES2023,
-    },
+  const { code: outputText } = transformSync(source, {
+    loader: "ts",
+    format: "cjs",
+    target: "es2023",
   });
   const module: CommonJsModule = { exports: {} };
   const execute = Reflect.construct(Function, [

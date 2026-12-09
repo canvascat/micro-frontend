@@ -20,11 +20,12 @@
     "prepublishOnly": "vp run build"
   },
   "dependencies": {
-    "es-toolkit": "^1.49.0",
-    "single-spa": "^5.9.4"
+    "es-toolkit": "^1.53.2",
+    "single-spa": "^6.0.3"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "esbuild": "catalog:",
     "happy-dom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

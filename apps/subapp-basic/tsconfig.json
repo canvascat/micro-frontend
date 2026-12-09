@@ -12,5 +12,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["src", "rspack.config.ts", "vitest.config.ts", "tests"]
+  "include": ["src", "rspack.config.ts", "vite.config.ts", "tests"]
 }
