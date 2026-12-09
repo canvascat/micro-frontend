@@ -10,7 +10,7 @@ const base = pagesBase ? `${pagesBase}docs/` : "/";
 
 export default defineConfig({
   title: "微前端文档",
-  description: "微前端运行时工作区指南、API 与实践笔记",
+  description: "微前端运行时工作区指南、架构 Wiki、API 参考与实践笔记",
   base,
   lang: "zh-CN",
   cleanUrls: true,
@@ -22,11 +22,24 @@ export default defineConfig({
     image: {
       lazyLoading: true,
     },
+    config(md) {
+      const defaultFence = md.renderer.rules.fence;
+      md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+        const token = tokens[idx];
+        if (token.info.trim().toLowerCase() === "mermaid") {
+          return `<MermaidDiagram code="${encodeURIComponent(token.content)}" />`;
+        }
+        return defaultFence
+          ? defaultFence(tokens, idx, options, env, self)
+          : self.renderToken(tokens, idx, options);
+      };
+    },
   },
   themeConfig: {
     nav: [
       { text: "指南", link: "/guide/getting-started" },
-      { text: "运行时", link: "/runtime/" },
+      { text: "架构 Wiki", link: "/wiki/" },
+      { text: "API 参考", link: "/runtime/" },
       { text: "实践笔记", link: "/archive/" },
       {
         text: "验证台",
@@ -45,9 +58,22 @@ export default defineConfig({
           ],
         },
       ],
+      "/wiki/": [
+        {
+          text: "架构 Wiki",
+          items: [
+            { text: "架构总览", link: "/wiki/" },
+            { text: "应用编排与生命周期", link: "/wiki/lifecycle" },
+            { text: "HTML 加载与资源转译", link: "/wiki/loader-and-assets" },
+            { text: "JS 沙箱与 Membrane 内核", link: "/wiki/sandbox-core" },
+            { text: "DOM / Document 与 Window 补丁", link: "/wiki/patchers" },
+            { text: "跨沙箱通信与原生 Realm", link: "/wiki/global-bridge" },
+          ],
+        },
+      ],
       "/runtime/": [
         {
-          text: "运行时",
+          text: "API 参考",
           items: [
             { text: "概览", link: "/runtime/" },
             { text: "注册与加载", link: "/runtime/host" },
@@ -66,11 +92,8 @@ export default defineConfig({
             { text: "实现原理", link: "/archive/implementation" },
             { text: "优势", link: "/archive/advantages" },
             { text: "方案二约束", link: "/archive/plan2-constraints" },
-            { text: "改造清单", link: "/archive/migration-plan1" },
-            { text: "接口变动", link: "/archive/api-changes" },
             { text: "内存排查", link: "/archive/memory-investigation" },
             { text: "内存问题", link: "/archive/memory-issues" },
-            { text: "测试用例", link: "/archive/test-cases" },
             { text: "问题记录", link: "/archive/problems/" },
           ],
         },

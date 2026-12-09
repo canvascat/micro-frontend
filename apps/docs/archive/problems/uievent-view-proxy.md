@@ -16,7 +16,7 @@ TypeError: Failed to construct 'MouseEvent': Failed to read the 'view' property 
 
 后来，qiankun 将相应的代码移除了，让用户自己去处理这个问题，比如这里使用 elem.click() 方法代替使用 new MouseEvent()。
 
-所以微前端暂不处理这块的问题，先由项目自行解决。
+所以微前端运行时暂不处理这块的问题，先由接入方自行解决。
 
 ## 参考
 

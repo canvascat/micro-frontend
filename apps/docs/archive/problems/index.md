@@ -1,8 +1,8 @@
 # 问题记录
 
-> 父主题：[微前端](../)
+> 父主题：[实践笔记](../)
 
-以下为问题条目索引。部分条目末尾有「代码对应」，指向 `host-sdk` 中的修复点。
+以下为微前端兼容性与排障条目索引，部分条目末尾附有对应到 `packages/micro-frontend` 的实现位置。
 
 ## Proxy / 事件 / 生命周期
 
@@ -27,15 +27,14 @@
 
 ## 资源路径 / 调试
 
-| 文档                                       | 要点                          |
-| ------------------------------------------ | ----------------------------- |
-| [背景图片地址错误](./background-image-url) | `resolveCssRelativePath`      |
-| [require 图片路径](./require-image-path)   | 代理 currentScript / scripts  |
-| [svg-sprite-loader](./svg-sprite-loader)   | `__SVG_SPRITE__` intrinsic    |
-| [sourcemap 失效](./sourcemap)              | sourceURL / sourceMappingURL  |
-| [开发调试问题](./dev-debug)                | baseURL / locale / Widget API |
+| 文档                                       | 要点                         |
+| ------------------------------------------ | ---------------------------- |
+| [背景图片地址错误](./background-image-url) | `resolveCssRelativePath`     |
+| [require 图片路径](./require-image-path)   | 代理 currentScript / scripts |
+| [svg-sprite-loader](./svg-sprite-loader)   | `__SVG_SPRITE__` intrinsic   |
+| [sourcemap 失效](./sourcemap)              | sourceURL / sourceMappingURL |
 
-## Widget
+## 多微组件与加载
 
 | 文档                                     | 要点                |
 | ---------------------------------------- | ------------------- |

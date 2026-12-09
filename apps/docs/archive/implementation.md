@@ -1,6 +1,6 @@
 # 微前端实现原理
 
-在做某些项目架构升级的时候，我分享了一些在微前端实现过程中涉及的知识点。但是内容都比较零散，没有形成完善的体系，可能大家过一阵就遗忘了。所以，这次分享主要是将整个微前端的实现过程以及踩到的坑串联起来，帮助大家对微前端的整体实现有一个更全面的认识。同时，也方便大家在做某些项目的时候能够避免一些不必要的坑。
+在早期的微前端架构实践中，我曾零散地记录过实现过程与踩坑要点，这里将整体主链路串联起来，方便对照当前 `packages/micro-frontend` 的实现理解演进脉络。
 
 ## 整体实现流程
 
@@ -17,7 +17,7 @@ flowchart TD
 
 ![微前端流程.png](./attachments/微前端流程.png)
 
-对照 `host-sdk` 的实现，主链路可以概括为：
+对照 `packages/micro-frontend` 的实现，主链路可以概括为：
 
 ```mermaid
 flowchart LR
@@ -134,7 +134,7 @@ flowchart LR
 
 ### js-entry
 
-app 入口为 html 文件时我们称之为 html-entry，js-entry 顾名思义就是 app 的入口为 js 文件。某些项目联邦模块就是一个典型的 js-entry 的例子，比如资产项目最终会打包为 app_bundle.js 文件，这个文件包含所有的 js，并且 css 也是由 js 动态添加上去。
+app 入口为 html 文件时我们称之为 html-entry，js-entry 顾名思义就是 app 的入口为 js 文件。例如 Webpack Module Federation 或早期的资产模块打包方案，最终会将子应用打包为单个 `app_bundle.js` 文件，包含全部 JS 并动态插入 CSS。
 
 这种方式相较于 html-entry 的缺点是：
 
@@ -283,11 +283,7 @@ with(data/props/computed) {
 
 这段代码里有一个细节需要注意：很多变量都被提前定义出来了，为什么需要这么做呢？
 
-原因在于之前遇到一次[性能问题](./problems/dev-jank)。经过上面的 proxyWindow 代理后，页面中的交互有一定的卡顿延迟。通过 debug 调试发现，window 代理的 has 属性中耗时比较长:
-
-::: info
-
-:::
+原因在于之前遇到一次[性能问题](./problems/dev-jank)。经过上面的 proxyWindow 代理后，页面中的交互有一定的卡顿延迟。通过 debug 调试发现，window 代理的 has 属性中耗时比较长：
 
 原因就在于，with 内部的变量都会去 proxyWindow 这个作用域中寻找，从而触发 proxyWindow 的 has 方法。比如简单的一句 console.log() 中的 console 也会去触发 has。
 
@@ -351,7 +347,7 @@ unmount = () => {
 
 - `mount`：`sandbox.active()` → 恢复 bootstrapping 副作用 → `patchAtMounting`（事件/定时器劫持）→ 恢复 mounting 副作用
 - `unmount`：对各 patcher 调 `free()` 得到 rebuild 函数存起来，再 `sandbox.inactive()`
-- `unload` 才会 `dispose` 沙箱——产品路径上 App 切换走 `unmount`，对应「沙箱驻留」结论（见 [微前端变动](./api-changes)、[内存泄露排查](./memory-investigation)）
+- `unload` 才会 `dispose` 沙箱——切换 App 时只走 `unmount`，对应「沙箱驻留」结论（见 [应用编排与生命周期](/wiki/lifecycle)、[内存泄露排查](./memory-investigation)）
 
 另外 `patchSandbox` 把 `__SVG_SPRITE__` 做成沙箱 intrinsic，避免 App 复用 Platform 的 sprite 挂载点（见 [svg-sprite-loader 问题](./problems/svg-sprite-loader)）。
 :::
@@ -394,13 +390,7 @@ get: (target, propKey, receiver) => {
 
 ![image2024-7-17_23-43-9.png](./attachments/image2024-7-17_23-43-9.png)
 
-通过上面的劫持，基本上可以保证添加的 DOM 节点都被约束在 shadowDOM 内部。但是 document 的劫持并不是完美的，主要在于无法达到和原生一样的行为效果。比如这些属性：
-
-![image2024-7-17_23-45-57.png](./attachments/image2024-7-17_23-45-57.png)
-
-比如 document.scripts、document.documentElement 到底指向哪里是一个问题，这个指向并没有一个很明确的取值根据。不同的指向可能会带来一些问题。比如：、。
-
-另外还有一些比较特殊的情况，比如 。
+通过上面的劫持，基本上可以保证添加的 DOM 节点都被约束在 shadowDOM 内部。但是 document 的劫持并不是完美的，比如 `document.scripts`、`document.documentElement` 等只读或全局属性在不同业务场景下往往没有统一的标准取值，需要根据框架与运行环境谨慎适配。
 
 ### js 执行
 
@@ -408,19 +398,11 @@ get: (target, propKey, receiver) => {
 
 ![image2024-7-18_0-1-12.png](./attachments/image2024-7-18_0-1-12.png)
 
-最开始采用的是 eval，最终产生了内存泄露的问题，并且难以排查。而且它能够访问外部上下文，相当于是对外部变量存在污染的可能。后来尝试 Function，相较于 eval 性能更好，并且它有自己的作用域，与外部相互隔离，但是似乎仍然存在内存泄露的问题。而 script 执行代码是最常见的也是性能问题最小的。因此最终采取 script 执行 js。如下所示：
-
-::: info
-
-:::
+最开始采用的是 eval，最终产生了内存泄露的问题，并且难以排查。而且它能够访问外部上下文，相当于是对外部变量存在污染的可能。后来尝试 Function，相较于 eval 性能更好，并且它有自己的作用域，与外部相互隔离，但是似乎仍然存在内存泄露的问题。而 script 执行代码是最常见的也是性能问题最小的。因此最终采取 script 执行 js。
 
 在实际执行的时候，会有一个问题：script 的 src 这种形式被我们改为了 inline script 的形式。就像 link 改为了 style 一样，js 打包后的相对路径同样会产生问题。那么 js 的相对路径应该相对于谁呢？
 
-webpack 的处理逻辑是，如果 js 在 script src 中执行，那么它是相对于 sciprt src。如果 js 是 inline script，那么它会找到一个带有 src 的 script 标签，用它的 src 作为相对路径的基准值。
-
-::: info
-
-:::
+webpack 的处理逻辑是，如果 js 在 script src 中执行，那么它是相对于 script src。如果 js 是 inline script，那么它会找到一个带有 src 的 script 标签，用它的 src 作为相对路径的基准值。
 
 但是这里就有一个问题，可以看到 webpack 内部是通过 document.currentScript 来判断当前正在执行的 script 是谁，从而来判断它的 src。但是可惜的是，shadowDOM 中执行的 script，它们的 document.currentScript 全部为 null，也就是相对路径都会失效。
 
@@ -475,12 +457,9 @@ app：[http://localhost:3000](http://localhost:3000)
 
 sourceURL 可以让浏览器知道当前脚本对应的文件路径。而 sourceMappingURL 则是源码的映射关系、
 
-## 其他问题
+## 其他调试注意事项
 
-额外补充两个问题：
-
-1. 。
-2. shadowDOM 在浏览器 element 里调试时，会发现 xpath 格式搜索不生效，这个问题
+1. Shadow DOM 节点在 Chrome DevTools Elements 面板中默认无法直接用全局 XPath 检索，需通过调试工具展开 `#shadow-root` 或使用 Playwright 等支持穿透的选择器定位。
 
 ## 开源方案
 

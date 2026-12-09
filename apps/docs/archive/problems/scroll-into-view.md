@@ -2,11 +2,16 @@
 
 ## 问题
 
-该库在微前端场景下失效：
+该库在微前端场景下失效，核心判定逻辑大致如下：
 
-![image2024-3-28_16-15-31.png](../attachments/image2024-3-28_16-15-31.png)
+```js
+for (; o && o.parentNode;) {
+  if (o.parentNode === document) return true;
+  o = o.parentNode instanceof ShadowRoot ? o.parentNode.host : o.parentNode;
+}
+```
 
-原因是其内部使用 parentNode === document 判断是否在 document 场景下吗，但是实际上这里的 document 是一个 proxyDocument，非全局的 document，因此永远返回 false。
+原因是其内部使用 `parentNode === document` 判断是否在 `document` 场景下，但实际上这里的 `document` 是一个 `proxyDocument`（非原生全局 `document`），导致判断永远返回 `false`。
 
 ## 解决
 

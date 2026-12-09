@@ -1,8 +1,8 @@
-# requrie() 引入图片路径错误问题
+# require() 引入图片路径错误问题
 
 ## 问题背景
 
-xdr 中通过 require() 方法引入图片，但是在 platform 加载 xdr 后，发现 xdr 中图片的引入路径错误，是相对于 platform 的引入路径。
+子应用中通过 `require()` 方法引入图片，但是在主应用加载该子应用后，发现图片的引入路径错误，变成了相对于主应用的路径。
 
 ## 问题原因
 
@@ -26,4 +26,4 @@ xdr 中通过 require() 方法引入图片，但是在 platform 加载 xdr 后�
 
 ## 代码对应
 
-`proxy-document.ts` 对 `currentScript` / `scripts` 的 get 会走到 `patchers/document/proxy/current-script.ts`（`getScripts` / `resolveScript`）。`MicroApp.load` 执行脚本时把真实 url 记在 `scriptNode.dataset.src`，并挂到 native body；沙箱内读 `document.currentScript` 时返回带正确 `src` 的逻辑节点，从而让 webpack `publicPath: 'auto'` 相对 App 资源目录，而不是 Platform。
+`micro-app.ts` 加载脚本时把真实 url 记在 `scriptNode.dataset.src`，并挂到 native body；`proxy-document.ts` 对 `currentScript` / `scripts` 的 get 会走到 `patchers/document/proxy/current-script.ts`（`getScripts` / `resolveScript`），从而让 webpack `publicPath: 'auto'` 相对子应用资源目录，而不是主应用。

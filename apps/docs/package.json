@@ -11,6 +11,8 @@
   },
   "devDependencies": {
     "esbuild": "catalog:",
-    "vitepress": "catalog:"
+    "mermaid": "catalog:",
+    "vitepress": "catalog:",
+    "vue": "catalog:"
   }
 }

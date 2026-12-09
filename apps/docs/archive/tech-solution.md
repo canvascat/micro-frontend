@@ -4,7 +4,7 @@
 
 ## 背景
 
-目前某些项目中采用 Platform + App 的架构模式，Platform 作为应用的基座，通过 single-spa 加联邦模块的形式控制 App 的加载与卸载。但是这种架构模式下存在一些下文所列问题（原某些项目问题汇总页）：
+在早期演进架构中，一般采用 主应用（Platform）+ 子应用（App）的模式，主应用作为基座通过 single-spa 加联邦模块控制 App 的加载与卸载。这种模式下通常存在一些典型问题：
 
 1. css 样式相互影响问题：
    - 问题描述：当 Platform 加载和卸载 App 时，由于样式文件都是“全局”性质的，导致 Platform 和 App 间、不同 App 间的样式可能存在覆盖问题，并且这种影响是不可控的。
@@ -13,7 +13,7 @@
      - 此外，在 App 卸载时，当前方案会将相应的 App 样式文件卸载，以保证 App 间的样式互不影响。
    - 当前方案的不足：
      - 由于 Platform 与 App 存在嵌套关系，这种方式依然无法避免 Platform 的样式影响 App 样式的可能性。
-     - 需要组件库配合提供前缀的功能，目前 design 组件库提供了前缀的功能，但是 ui / shared 组件库未提供，对 ui / shared 进行样式覆盖依旧存在问题。
+     - 需要组件库配合提供前缀的功能，如果基础组件库支持前缀而上层共享样式未覆盖，对样式覆盖依旧存在冲突风险。
      - 不能保证 App 资源加载和卸载的时序是完全正确的。
      - 当前方案基于规范的约束，如果开发人员未遵循规范，依然会产生样式影响的问题。
 2. svg 命名重复问题
@@ -24,7 +24,7 @@
    - 当前方案的不足：
      - 该方案能解决问题，并未做到 Platform / App 资源间完全的隔离。
 3. js 文件名称冲突问题
-   - 问题描述：在联邦模块中，APP 将 shared 依赖打包后 chunkid（当前使用默认值：短数字 chunkid） 可能会出现相同的情况，导致 app2 根据 chunkid 加载到 app1 的 js。
+   - 问题描述：在联邦模块中，App 将 shared 依赖打包后 chunkId（若使用默认短数字 chunkId）可能会出现冲突，导致不同子应用间加载错 chunk。
    - 当前解决方案：
      - 通过 webpack 为打包后的 chunk id 加上项目前缀。
    - 当前方案的不足：
@@ -398,7 +398,12 @@ flowchart LR
   SPA --> Load[加载对应 App]
 ```
 
-![共享路由.png](./attachments/共享路由.png)
+```mermaid
+flowchart LR
+  Browser["浏览器 URL"] --> Main["主路径 = 主应用"]
+  Browser --> Query["query = 各 App 虚拟路径"]
+  App["App history/location 代理"] <--> Query
+```
 
 #### namespace 实现思路
 
@@ -415,7 +420,7 @@ const namespacePlugin = postcss.plugin("add-namespace", (options) => (root) => {
   root.each(function rewriteSelector(node) {
     node.selector = selectorParser((selectors) => {
       selectors.each((selector) => {
-        const prefix = selectorParser.className({ value: "agent-namespace" });
+        const prefix = selectorParser.className({ value: "app-namespace" });
         prefix.spaces.after = " ";
         selector.prepend(prefix, node);
       });
@@ -432,7 +437,7 @@ const namespacePlugin = postcss.plugin("add-namespace", (options) => (root) => {
       selectors.each((selector) => {
         let node = null;
 
-        const prefix = selectorParser.className({ value: "agent-namespace" });
+        const prefix = selectorParser.className({ value: "app-namespace" });
         prefix.spaces.after = " ";
         selector.prepend(prefix, node);
       });
@@ -454,7 +459,7 @@ module.exports = function (source) {
 
 实现目标：将 Platfrom 的 css 打包为 scoped css，使其不影响 App 样式。将 App 用户设置的样式打包为 scoped css（不打包组件库样式，因为 scoped css 并不能处理组件库内部的一些 dangerouslySetInnerHTML），让其不影响 Widget。
 
-核心实现逻辑：Platform 打包时，为所有的 React 节点添加固定的属性，如 data-id-agent，为所有的 css 选择器添加属性约束，如 .demo[data-id-platform]。
+核心实现逻辑：主应用打包时，为所有的 React 节点添加固定的属性，如 `data-id-app`，为所有的 css 选择器添加属性约束，如 `.demo[data-id-platform]`。
 
 1. 所有节点添加属性的实现：[参考实现](https://github.com/gaoxiaoliangz/react-scoped-css/blob/main/packages/babel-plugin-react-scoped-css/index.js)
    **babel-plugin-scoped-element**
@@ -566,7 +571,7 @@ module.exports = function (source) {
   const { prefix = "prefix" } = this.getOptions();
 
   // todo
-  if (this.resource.indexOf("@host/style") > -1) {
+  if (this.resource.indexOf("global-style") > -1) {
     return source;
   }
 
@@ -627,4 +632,4 @@ module.exports = function (source) {
 - shadowDOM
   - 事件冒泡到 document 后，e.target 为 shadowDOM，而不是内部的节点。
 - 组件库
-  - uisearch 采用 body 为边界，导致计算的弹窗位置有问题。因为当为子应用时，body 不再与窗口一致。
+  - 搜索弹出组件采用 body 为边界，导致计算的弹窗位置有问题。因为当为子应用时，body 不再与窗口一致。

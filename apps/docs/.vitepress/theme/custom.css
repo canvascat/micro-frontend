@@ -14,3 +14,36 @@
 .vp-doc li + li {
   margin-top: 0.25em;
 }
+
+.vp-mermaid {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.vp-mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.vp-mermaid-loading {
+  color: var(--vp-c-text-2);
+  font-size: 0.875rem;
+}
+
+.vp-mermaid-error {
+  display: block;
+  border-color: var(--vp-c-danger-2);
+  color: var(--vp-c-danger-1);
+}
+
+.vp-mermaid-error pre {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+}

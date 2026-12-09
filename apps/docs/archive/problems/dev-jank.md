@@ -4,17 +4,13 @@
 
 new Proxy 中 has 中设置 key in window 时，script 执行慢：
 
-![image2024-1-17_16-41-40.png](../attachments/image2024-1-17_16-41-40.png)
-
 ![image2024-1-17_16-40-34.png](../attachments/image2024-1-17_16-40-34.png)
 
 未设置 key in window 时：
 
-![image2024-1-17_16-44-35.png](../attachments/image2024-1-17_16-44-35.png)
-
 ![image2024-1-17_16-46-57.png](../attachments/image2024-1-17_16-46-57.png)
 
-这种情况主要出现在开发环境，即 system app 是本地环境的情况。推测原因可能是开发环境下使用 window 上的内容较少，生成环境下将一些无用的代码都抹除掉了。
+这种情况主要出现在开发环境，即子应用处于本地开发模式的情况。推测原因可能是开发环境下使用 window 上的内容较少，生产环境下将一些无用的代码都抹除掉了。
 
 ## 优化
 
@@ -22,15 +18,9 @@ new Proxy 中 has 中设置 key in window 时，script 执行慢：
 2. 对构造函数的判断进行优化，让正则判断优先于原型判断
 3. 对事件监听的内容进行优化，用 map/set 结构代替数组结构。
 
-开发环境下：
-
-![image2024-1-18_10-18-44.png](../attachments/image2024-1-18_10-18-44.png)
+优化后在开发环境下耗时明显下降：
 
 ![image2024-1-18_10-20-33.png](../attachments/image2024-1-18_10-20-33.png)
-
-线上环境：
-
-![image2024-1-18_10-38-51.png](../attachments/image2024-1-18_10-38-51.png)
 
 ## 解决方案
 

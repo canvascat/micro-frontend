@@ -7,7 +7,7 @@
 
 ## 背景
 
-某些项目中采用 Platform + App 的架构模式，Platform 作为应用的基座，通过联邦模块的形式进行 App 的加载与卸载。这种模式下存在一些问题，比如：
+某些微前端演进前期的架构中采用 主应用（Platform）+ 子应用（App）的模式，主应用作为应用基座，通过联邦模块的形式进行 App 的加载与卸载。这种模式下存在一些问题，比如：
 
 - Platform 与 App 的 css 样式相互影响
 - Platform 与 App 的 svg 命名重复问题
@@ -28,7 +28,7 @@ App 能够独立运行，不用关心运行环境，不用关心约束，和对�
 当 platform 加载 app 时，要达到以上的目的，需要对 app 的 html/css/js 隔离。目前采取的方案是通过 shadowDOM + window 代理的方式进行隔离。
 
 ::: tip
-落地代码在 `@host/sdk` 的 `src/micro-frontend`：`MicroApp` 负责 Shadow Root + `loadHtml`；`Sandbox`（Membrane/Compartment）负责 window 代理与 `with` 执行；`patchProxyDocument` 把 `document` 查询/挂载约束在 Shadow 内。逐步说明见 [实现原理](./implementation)（文中已嵌代码）。
+当前仓库的实现在 `packages/micro-frontend`：`MicroApp` 负责 Shadow Root + `loadHtml`；`Sandbox`（Membrane/Compartment）负责 window 代理与 `with` 执行；`patchProxyDocument` 把 `document` 查询/挂载约束在 Shadow 内。逐步说明见 [实现原理](./implementation)（文中已嵌代码）。
 :::
 
 ### shadowDOM
@@ -37,13 +37,13 @@ shadowDOM 原生支持 css 样式的隔离，所以只需要将 App 的所有节
 
 这里就有一个问题，App 静态的节点比较容易添加到 shadowDOM 中，如果是动态添加的节点则没那么容易直接添加到 shadowDOM 中。比如 App 中的抽屉，会自动挂载到 document.body 上，这个时候节点就超出了 app 的 shadowDOM 根节点范围。还有动态添加的 style 标签等等都存在同样的问题。
 
-这个问题的根本原因在于 App 和 Platform 使用了同一个 document 对象。因此，App 使用 document 查询元素时实际上是以整个文档的根节点开始查询的，那么就有可能查询到 platform 的节点上，从而导致“App 的 js 修改了 Platform 的节点”的问题。某些项目中采用 window 代理来解决这个问题。
+这个问题的根本原因在于 App 和主应用使用了同一个 document 对象。因此，App 使用 document 查询元素时实际上是以整个文档的根节点开始查询的，那么就有可能查询到主应用的节点上，从而导致“App 的 js 修改了主应用的节点”的问题。因此需要采用 window/document 代理来解决这个问题。
 
 ### window 代理
 
-在某些项目的情况下， App 的 js 在执行时，与 Platform 处于同一个 window 环境之下，导致它们之间对变量的设置，对 dom 的操作等都存在相互影响的可能。
+在传统模式下，App 的 js 在执行时与主应用处于同一个 window 环境之下，导致它们之间对变量的设置、对 dom 的操作等都存在相互影响的可能。
 
-而在某些项目中，通过 window 的代理的方式，以 Platform 的 window 为基准，为 App 单独创建一个 window，让 App 所有的 js 都在这个 代理的 window 环境下执行。这样就能实现 app 的 js 执行与 platform 互不影响的效果。
+通过 window 代理的方式，以主应用的 window 为基准，为 App 单独创建一个代理 window，让 App 所有的 js 都在这个代理 window 环境下执行，从而实现 app 的 js 执行与主应用互不影响的效果。
 
 ### 流程
 
@@ -294,40 +294,39 @@ private createProxyDocument() {
   }
 ```
 
-1. 整体的方式
+1. 整体的代理结构如下（见 [架构 Wiki · 沙箱内核](/wiki/sandbox-core)）：
 
-![image2024-3-8_10-32-40.png](./attachments/image2024-3-8_10-32-40.png)
+![js 沙箱.png](./attachments/js 沙箱.png)
 
 ## 微前端改动
 
 由于 platform 和 app 间使用 shadowDOM 和 window 代理进行隔离了，所以有一些点需要注意：
 
-1. App 变成了一个完全单独的项目，可以独立开发，不依赖于 Platform 进行启动。App 内部不能直接访问 Platform 的 dom 结构等等。
-   - App 也由联邦模块的形式被移除，改为正常的 app 开发。
-   - App config.json、locale 等静态配置不再依赖 platform，而是 App 自己处理。
-2. App 不再需要通过组件库前缀进行样式隔离。因为已经通过 shadowDOM 进行隔离。（但是测试人员建议还是先不移除，以免测试用例失效）
-3. 当 App 在 Platform 中时，应通过特定的方式进行 App 与 Platform 间的通信
-   - Platform 和 App 参数共享：
+1. App 变成了一个完全单独的项目，可以独立开发，不依赖于主应用进行启动。App 内部不能直接访问主应用的 dom 结构等等。
+   - App 也由联邦模块的形式改为独立打包，通过 HTML 入口接入。
+   - App 自身静态配置与国际化资源不再依赖主应用，而是 App 自己管理。
+2. App 不再需要通过组件库前缀进行样式隔离，因为已经通过 shadowDOM 进行隔离。
+3. 当 App 在主应用中时，应通过运行时提供的公共通信 API 进行主子应用间通信：
+   - 参数共享：
      - 持久化传参：通过 localStorage 进行存储。
-     - 非持久化传参：base 提供 setGlobalData 和 getGlobalData 用于在全局 window 对象上存储变量。
-   - Platform 与 App 事件通信：
-     - 目前 base 提供了 subscribeEvent/publishEvent 方法，用于 platform/app 间的事件通信。其根本实现基于 window.addEventListener。后续会改为 EventListener.on/off 方法进行代替。
+     - 非持久化传参：运行时提供 `setGlobalData` 和 `getGlobalData` 用于在原生全局 window 上读写共享数据。
+   - 事件通信：
+     - 运行时提供 `subscribeEvent` / `publishEvent` 方法用于主子应用间的事件通信，底层基于原生 `window` 的 `CustomEvent`。
 
 ::: tip
-
 - `publishEvent` / `subscribeEvent`：在 **nativeWindow** 上 `CustomEvent`，保证跨沙箱也能通
 - `setGlobalData` / `getGlobalData`：写在 nativeWindow 约定 key 上，非响应式共享
-  详见 [微前端变动 · 代码对应](./api-changes)。
+  详见 [架构 Wiki · 跨沙箱通信与原生 Realm](/wiki/global-bridge)。
 :::
 
-1. App 在 Platform 中时，js 访问到的都是 window proxy 对象和 document proxy 对象。因此需要注意几点：
+1. App 在主应用中时，js 访问到的都是 window proxy 对象和 document proxy 对象。因此需要注意几点：
    - window proxy:
-     - 已知问题：new MosueEvent() 中的 view 参数不能直接设置 window，因为它是一个 proxy 对象，MouseEvent 不支持传入 proxy 对象。
+     - 已知问题：new MouseEvent() 中的 view 参数不能直接设置代理 window，因为 MouseEvent 不支持传入 proxy 对象。
    - document proxy:
-     - document 的查询都是以 App 的根节点开始进行查询，而非 platform 的根节点进行查询。
+     - document 的查询都是以 App 的根节点开始进行查询，而非主应用的根节点进行查询。
      - document.body/head 也都是以 App 的根节点开始，构建的虚拟的 body/head 节点。
 
-详见：[微前端修改（方案一）](./migration-plan1)
+更多接入约定见 [API 参考](/runtime/)。
 
 ## 问题
 

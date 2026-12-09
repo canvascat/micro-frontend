@@ -2,7 +2,7 @@
 
 ## 问题
 
-在 chrome 57 版本下，platform 加载 app 时报错: MutationObserver observer 的第一个参数节点不是 Node。
+在 Chrome 57 版本下，主应用加载子应用时报错：`MutationObserver.observe` 的第一个参数节点不是 `Node`。
 
 ## 解决
 

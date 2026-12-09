@@ -20,3 +20,10 @@ React / Vue 子应用内部使用 Memory 路由，并把浏览器 URL 同步到�
 ## 文档站定位
 
 文档站是同仓独立站点：本地单独端口，Pages 部署到 `docs/` 目录。它不走 `MicroFrontend.registerApp`，避免 VitePress ESM 与 IIFE 加载模型冲突。
+
+站点内容分为四个栏目：
+
+- **指南**（`/guide/`）：本地启动、工作区结构与 GitHub Pages 部署。
+- **架构 Wiki**（`/wiki/`）：围绕 `packages/micro-frontend` 源码的模块架构、Mermaid 图解与源码索引。
+- **API 参考**（`/runtime/`）：面向接入方的公共 API 契约与使用示例。
+- **实践笔记**（`/archive/`）：历史技术方案、排查过程与问题案例归档。

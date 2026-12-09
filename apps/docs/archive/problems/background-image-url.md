@@ -6,7 +6,7 @@
 
 background-image: url(../images/20230919-1841447….jpg);
 
-在 platform 中加载 app，发现此处的相对路径是相对于 platform，而非 app，导致资源找不到。
+在主应用中加载子应用时，发现此处的相对路径是相对于主应用，而非子应用，导致资源找不到。
 
 ## 分析
 
@@ -15,7 +15,7 @@ background-image: url(../images/20230919-1841447….jpg);
    - 当用 link 加载 css，那么 css 里的 url 是相对于 link 的路径的。
    - 当用 style 加载 css，那么 css 里的 url 是相对于包含这个 style 标签的 html 路径的。
 
-platform 加载 app 时，会将 app html 中的 link 转换为 style，因为不转换的话会 link 不在 head 中，导致样式晚于 dom 加载完成，产生问题。
+主应用加载子应用时，会将子应用 html 中的 link 转换为 style，因为不转换的话 link 不在 head 中，会导致样式晚于 dom 加载完成，产生闪烁。
 但是将 link 转换为 style 后，会发现 style 中 url('../xxx') 相对路径产生问题，因此，需要解决这个相对路径问题。
 
 ## 解决方法

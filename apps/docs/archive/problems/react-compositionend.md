@@ -2,7 +2,7 @@
 
 ## 问题
 
-采用 window 代理后，UiSearch 里输入中文拼音时存在问题。react 的 onCompositionEnd 事件未触发，onCompositionStart 事件触发的 nativeEvent 是 keydown 事件，而非 compositionstart 事件。
+采用 window 代理后，搜索输入组件里输入中文拼音时存在问题。react 的 onCompositionEnd 事件未触发，onCompositionStart 事件触发的 nativeEvent 是 keydown 事件，而非 compositionstart 事件。
 
 ## 问题原因
 

@@ -4,7 +4,7 @@
 
 html2canvas 截屏时，如果 position: fixed 的元素的父元素有 position: relative，就会导致截屏时，fixed 在 relative 后绘制，导致最终的绘制层级错误。
 
-此 bug 属于 html2canvas 的 bug，之前一直没出现是因为 drawer 是挂到 body 的。但是某些项目中 app 使用 shadowDOM 后，drawer 挂载 app 内部，如果父元素中存在 position: relative，就会产生问题。
+此 bug 属于 html2canvas 的已知问题，之前未出现是因为 drawer 直接挂在全局 body 上。但在子应用使用 Shadow DOM 后，drawer 挂载在子应用内部，如果父元素中存在 `position: relative`，就会产生层级错乱。
 
 ## 解决
 

@@ -15,6 +15,7 @@ catalog:
   "@vue/compiler-sfc": ^3.5.47
   happy-dom: ^21.0.4
   lucide: ^1.89.0
+  mermaid: ^12.4.1
   react: ^19.3.1
   react-dom: ^19.3.1
   react-router-dom: ^7.18.7
