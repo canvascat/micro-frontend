@@ -10,7 +10,6 @@
     "preview": "vitepress preview --port 5177"
   },
   "devDependencies": {
-    "esbuild": "catalog:",
     "mermaid": "catalog:",
     "vitepress": "catalog:",
     "vue": "catalog:"

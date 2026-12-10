@@ -20,7 +20,7 @@ export default defineConfig({
   ignoreDeadLinks: [/^https?:\/\/localhost/],
   markdown: {
     image: {
-      lazyLoading: true,
+      lazyLoad: true,
     },
     config(md) {
       const defaultFence = md.renderer.rules.fence;
