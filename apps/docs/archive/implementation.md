@@ -6,16 +6,14 @@
 
 ```mermaid
 flowchart TD
-  Route[路由变化] --> Match[匹配 App]
-  Match --> Load[html-entry 加载]
-  Load --> Shadow[挂入 Shadow Root]
-  Shadow --> Sandbox[JS 沙箱执行]
-  Sandbox --> Mount[App.mount]
-  Mount --> Unmount[切换时 App.unmount]
-  Unmount -->|沙箱驻留| Route
+  Route["路由变化"] --> Match["匹配 App"]
+  Match --> Load["html-entry 加载"]
+  Load --> Shadow["挂入 Shadow Root"]
+  Shadow --> Sandbox["JS 沙箱执行"]
+  Sandbox --> Mount["App.mount"]
+  Mount --> Unmount["切换时 App.unmount"]
+  Unmount -->|"沙箱驻留"| Route
 ```
-
-![微前端流程.png](./attachments/微前端流程.png)
 
 对照 `packages/micro-frontend` 的实现，主链路可以概括为：
 
@@ -67,13 +65,17 @@ singleSpa.registerApplication({
 但是，这种实现方式只适用于每次只显示单个 app 的情况。假如同一个页面需要显示多个 app 该怎么办呢？
 
 ```mermaid
-flowchart TD
-  Page[同一页面] --> App1[App1 区域]
-  Page --> App2[App2 区域]
-  Note[共享路由无法用同一 path 同时激活多个 App] -.-> Page
+flowchart LR
+  subgraph SG_Page["同一浏览器页面 (单一 URL)"]
+    Nav["顶部导航栏"]
+    Side["侧边栏"]
+    subgraph SG_Content["主内容区"]
+      App1["App 1 区域"]
+      App2["App 2 区域"]
+    end
+  end
+  Note["共享路由无法用同一 path 同时激活多个 App"] -.-> SG_Content
 ```
-
-![多 app.png](./attachments/多 app.png)
 
 ### 虚拟路由
 
@@ -83,12 +85,10 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-  Browser[浏览器 URL] --> Main[主路径 = Platform]
-  Browser --> Query[query = 各 App 虚拟路径]
-  App[App history/location 代理] <--> Query
+  Browser["浏览器 URL (/platform/apps?app1=...&app2=...)"] -->|"主路径同步"| Main["主应用路由变化"]
+  Browser -->|"query 参数同步"| Query["location / history 代理"]
+  Query <-->|"JS 沙箱同步"| App["App 内部路由变化"]
 ```
-
-![虚拟路由.png](./attachments/虚拟路由.png)
 
 其中，platform 的路由变化对应于主路径的变化，而 app 的路由变化全部同步到 query 参数当中。而需要实现这一点，就需要通过 js 沙箱对 app 的 location 和 history 上的方法属性进行代理，让它们与 query 参数进行对应同步：
 
@@ -162,17 +162,32 @@ app 入口为 html 文件时我们称之为 html-entry，js-entry 顾名思义�
 
 要实现这一点，就需要在运行时对 css 添加命名空间。但是将一个 css 的 parser 放到运行时似乎也不太合适，毕竟 css 的运行时占有一定的体积，以及实时解析比较耗性能。
 
-所以社区里采用一个比较巧妙的方式来实现，即 stylesheets。每个 style node 节点都会有自身的 stylesheets，如：
+所以社区里采用一个比较巧妙的方式来实现，即 stylesheets。每个 `<style>` / `<link>` 节点都会对应一个 `CSSStyleSheet` 对象：
 
-![image2024-7-18_9-55-54.png](./attachments/image2024-7-18_9-55-54.png)
+```ts
+// document.styleSheets[i]
+CSSStyleSheet {
+  ownerRule: null,
+  type: "text/css",
+  cssRules: CSSRuleList [
+    // CSSStyleRule { selectorText: ".btn", style: CSSStyleDeclaration, ... }
+  ]
+}
+```
 
-在 stylesheets 里能拿到 css rules 规则表，通过重写 rules 达到添加命名空间的目的。
+在 `sheet.cssRules` 里能拿到完整的规则列表，通过遍历并重写 `selectorText` 即可在运行时达到添加命名空间的目的。
 
 ### shadowDOM
 
-另一种方案是 shadowDOM。shadow DOM 天然支持 css 样式的隔离，最常见的例子就是 input 标签，它的内部结构也是一个 shadowDOM。
+另一种方案是 shadowDOM。shadow DOM 天然支持 css 样式的隔离，最常见的例子就是浏览器原生的 `<input>` 标签，它的占位提示内部结构就是一个 user-agent Shadow DOM：
 
-![image2024-7-18_9-59-29.png](./attachments/image2024-7-18_9-59-29.png)
+```html
+<input placeholder="block mode" type="text">
+  #shadow-root (user-agent)
+    <div pseudo="-webkit-input-placeholder" id="placeholder">block mode</div>
+    <div></div>
+</input>
+```
 
 那是不是意味着 shadowDOM 能够完美进行样式隔离呢？答案是否定的。由于 shadow DOM 仍处于 DOM 嵌套结构当中，它还保留着 css 样式的继承特性。
 
@@ -311,7 +326,40 @@ ${sourceMapURL}}}).bind(window.${this.id})();${removeScriptNode}`;
 
 接下来，我们只需要定义一个合适的 proxyWindow 就可以了。对于我们想要对 window 进行自定义的地方，我们只需要在 proxyWindow get 和 set 进行相应的劫持即可。比如，最常见的可能有以下几大类需要被劫持。
 
-![image2024-7-17_23-5-0.png](./attachments/image2024-7-17_23-5-0.png)
+```mermaid
+flowchart TB
+  Exec["沙箱执行环境: with(proxyWindow) 包裹子应用代码"] --> Win["window 代理"]
+  Exec --> Doc["document 代理"]
+  Exec --> Loc["location 代理"]
+  Exec --> His["history 代理"]
+
+  subgraph SG_Win["window 隔离职责"]
+    W1["变量读写隔离"]
+    W2["事件监听代理 (addEventListener)"]
+    W3["定时器清理 (setInterval)"]
+    W4["请求与原生绑定处理 (fetch)"]
+  end
+
+  subgraph SG_Doc["document 隔离职责"]
+    D1["查询方法重写 (querySelectorAll 等)"]
+    D2["特殊属性重写 (forms / links / scripts)"]
+    D3["app-head / app-body 重写"]
+    D4["动态 script / link 转译"]
+  end
+
+  subgraph SG_Loc["location 职责"]
+    L1["路径与域名基准解析"]
+  end
+
+  subgraph SG_His["history 职责"]
+    H1["路由监听回收与虚拟路由扩展"]
+  end
+
+  Win --> SG_Win
+  Doc --> SG_Doc
+  Loc --> SG_Loc
+  His --> SG_His
+```
 
 #### window 代理
 
@@ -396,7 +444,14 @@ get: (target, propKey, receiver) => {
 
 在拿到拼装好 proxyWindow 后的字符串后，就可以开始执行 js 了。执行 js 主要有几种方法：
 
-![image2024-7-18_0-1-12.png](./attachments/image2024-7-18_0-1-12.png)
+| 特性     | `eval`           | `new Function`                | `<script>`             |
+| -------- | ---------------- | ----------------------------- | ---------------------- |
+| 语法     | `eval(string)`   | `new Function(args..., body)` | `<script>...</script>` |
+| 作用域   | 当前作用域       | 自有作用域                    | 全局作用域或模块作用域 |
+| 性能     | 较低             | 较高                          | 较好                   |
+| 安全性   | 高风险（易注入） | 中等风险                      | 安全性依赖于源         |
+| 可维护性 | 难以跟踪         | 可读性较高，但动态性复杂      | 易于维护               |
+| 使用场景 | 不推荐           | 动态生成函数时                | 常规页面脚本加载       |
 
 最开始采用的是 eval，最终产生了内存泄露的问题，并且难以排查。而且它能够访问外部上下文，相当于是对外部变量存在污染的可能。后来尝试 Function，相较于 eval 性能更好，并且它有自己的作用域，与外部相互隔离，但是似乎仍然存在内存泄露的问题。而 script 执行代码是最常见的也是性能问题最小的。因此最终采取 script 执行 js。
 

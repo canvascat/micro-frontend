@@ -6,13 +6,13 @@
 
 ```mermaid
 flowchart LR
-  Host[主框架] --> AppA[微应用 A]
-  Host --> AppB[微应用 B]
-  AppA -.->|独立仓库/部署| DeployA[独立发布]
-  AppB -.->|独立仓库/部署| DeployB[独立发布]
+  Host["主框架 (Host)"] -->|"动态加载与路由调度"| AppA["微应用 A (React)"]
+  Host -->|"动态加载与路由调度"| AppB["微应用 B (Vue)"]
+  Host -->|"动态加载与路由调度"| AppC["微应用 C (原生 / 其他)"]
+  AppA -.->|"独立仓库 · 独立打包 · 独立部署"| DeployA["发布产物 A"]
+  AppB -.->|"独立仓库 · 独立打包 · 独立部署"| DeployB["发布产物 B"]
+  AppC -.->|"独立仓库 · 独立打包 · 独立部署"| DeployC["发布产物 C"]
 ```
-
-![流程图.png](./attachments/流程图.png)
 
 ## 独立开发、独立部署
 

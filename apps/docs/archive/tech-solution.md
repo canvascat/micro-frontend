@@ -1,6 +1,15 @@
 # 微前端技术方案
 
-![微前端方案.png](./attachments/微前端方案.png)
+```mermaid
+flowchart TB
+  App["子应用 (App)"] -->|"router 指定 basename (如 /app/system)"| Pack["打包配置 (可选 CSS 命名空间)"]
+  Pack --> Entry["子应用静态入口 (index.html)"]
+
+  Host["主应用 (Platform)"] -->|"启动"| Reg["registerApp() 注册所有 App"]
+  Reg --> Start["start() 监听 URL 变化并匹配配置"]
+  Start -->|"路由命中"| Load["加载 App (fetchHTML -> 沙箱 + Shadow DOM)"]
+  Entry -.->|"fetchHTML 拉取入口"| Load
+```
 
 ## 背景
 
@@ -261,12 +270,14 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 - 通过 scoped css 保证 App 与 Widget 间的样式隔离
 
 ```mermaid
-flowchart TD
-  Goal[目标一：运行时隔离] --> Means[Shadow DOM + window/document proxy + html-entry]
-  Means --> Route[共享路由或虚拟路由]
+flowchart TB
+  subgraph SG_Host["主应用 (Platform): div { color: red }"]
+    subgraph SG_App["App (Shadow Root): div { color: green }"]
+      W1["微组件 1 (Shadow Root): div { color: blue }"]
+      W2["微组件 2 (Shadow Root): div { color: pink }"]
+    end
+  end
 ```
-
-![方案一.png](./attachments/方案一.png)
 
 - 采用虚拟路由的形式来隔离父子应用的路由，让 App 不用关心自身路由。
 
@@ -299,12 +310,14 @@ flowchart TD
 - App 样式覆盖时（不包括组件库样式）采用 scoped css，使得 App 样式不影响 Widget 样式。
 
 ```mermaid
-flowchart LR
-  Src[App CSS] --> Scope[编译/运行时加属性或命名空间]
-  Scope --> Dom[仅匹配带标记的节点]
+flowchart TB
+  subgraph SG_HostScope["主应用 (Platform): div[data-id-host] { color: red }"]
+    subgraph SG_AppScope["App: .app div[data-id-app] { color: green }"]
+      W1Scope["微组件 1: .widget1 div { color: blue }"]
+      W2Scope["微组件 2: .widget2 div { color: pink }"]
+    end
+  end
 ```
-
-![scoped css 隔离.png](./attachments/scoped css 隔离.png)
 
 目标实现：
 
@@ -335,16 +348,14 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  Route[路由变化] --> Match[匹配 App]
-  Match --> Load[html-entry 加载]
-  Load --> Shadow[挂入 Shadow Root]
-  Shadow --> Sandbox[JS 沙箱执行]
-  Sandbox --> Mount[App.mount]
-  Mount --> Unmount[切换时 App.unmount]
-  Unmount -->|沙箱驻留| Route
+  Route["路由变化"] --> Match["匹配 App"]
+  Match --> Load["html-entry 加载"]
+  Load --> Shadow["挂入 Shadow Root"]
+  Shadow --> Sandbox["JS 沙箱执行"]
+  Sandbox --> Mount["App.mount"]
+  Mount --> Unmount["切换时 App.unmount"]
+  Unmount -->|"沙箱驻留"| Route
 ```
-
-![微前端流程.png](./attachments/微前端流程.png)
 
 #### 虚拟路由
 
@@ -352,37 +363,66 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-  Browser[浏览器 URL] --> Main[主路径 = Platform]
-  Browser --> Query[query = 各 App 虚拟路径]
-  App[App history/location 代理] <--> Query
+  Browser["浏览器 URL (/platform/apps?app1=...&app2=...)"] -->|"主路径同步"| Main["主应用路由变化"]
+  Browser -->|"query 参数同步"| Query["location / history 代理"]
+  Query <-->|"JS 沙箱同步"| App["App 内部路由变化"]
 ```
-
-![虚拟路由.png](./attachments/虚拟路由.png)
 
 #### 使用 HTML entry 加载 App
 
 ```mermaid
 flowchart TD
-  URL[App url] --> HTML[fetch index.html]
-  HTML --> Split[拆 style / link / script / 模板]
-  Split --> CSS[改写 url 相对路径]
-  Split --> Shadow[模板+样式进 Shadow]
-  Split --> JS[脚本进沙箱执行]
+  Start["加载 App"] --> Fetch["获取 App HTML"]
+  Fetch -->|"解析"| Static["初始 HTML / CSS"]
+  Fetch -->|"解析"| Scripts["JS 脚本"]
+  Static -->|"挂载"| Shadow["Shadow Root"]
+  Scripts --> Sandbox
+  subgraph Sandbox["JS 沙箱"]
+    S1["全局变量隔离"]
+    S2["window 代理"]
+    S3["document 代理"]
+  end
+  Sandbox -->|"提取动态添加的 JS"| Scripts
+  Sandbox -->|"代理挂载 DOM"| Shadow
+  Shadow --> Done["渲染完成"]
 ```
-
-![App 加载流程.png](./attachments/App 加载流程.png)
 
 #### js 沙箱
 
 ```mermaid
-flowchart TD
-  Code[App JS] --> Factory[makeEvaluateFactory]
-  Factory --> With[with proxyWindow]
-  With --> Membrane[Membrane 读写隔离]
-  Membrane --> Native[未覆盖则回落原生 window]
-```
+flowchart TB
+  Exec["沙箱执行环境: with(proxyWindow) 包裹子应用代码"] --> Win["window 代理"]
+  Exec --> Doc["document 代理"]
+  Exec --> Loc["location 代理"]
+  Exec --> His["history 代理"]
 
-![js 沙箱.png](./attachments/js 沙箱.png)
+  subgraph SG_Win["window 隔离职责"]
+    W1["变量读写隔离"]
+    W2["事件监听代理 (addEventListener)"]
+    W3["定时器清理 (setInterval)"]
+    W4["请求与原生绑定处理 (fetch)"]
+  end
+
+  subgraph SG_Doc["document 隔离职责"]
+    D1["查询方法重写 (querySelectorAll 等)"]
+    D2["特殊属性重写 (forms / links / scripts)"]
+    D3["app-head / app-body 重写"]
+    D4["动态 script / link 转译"]
+  end
+
+  subgraph SG_Loc["location 职责"]
+    L1["路径与域名基准解析"]
+  end
+
+  subgraph SG_His["history 职责"]
+    H1["路由监听回收与虚拟路由扩展"]
+  end
+
+  Win --> SG_Win
+  Doc --> SG_Doc
+  Loc --> SG_Loc
+  His --> SG_His
+```
 
 参考 [js 沙箱简版实现](https://github.com/micro-zoe/micro-app/issues/19)
 

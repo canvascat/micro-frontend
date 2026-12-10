@@ -47,7 +47,22 @@ shadowDOM 原生支持 css 样式的隔离，所以只需要将 App 的所有节
 
 ### 流程
 
-![image2024-3-8_10-24-50.png](./attachments/image2024-3-8_10-24-50.png)
+```mermaid
+flowchart TD
+  Start["加载 App"] --> Fetch["获取 App HTML"]
+  Fetch -->|"解析"| Static["初始 HTML / CSS"]
+  Fetch -->|"解析"| Scripts["JS 脚本"]
+  Static -->|"挂载"| Shadow["Shadow Root"]
+  Scripts --> Sandbox
+  subgraph Sandbox["JS 沙箱"]
+    S1["全局变量隔离"]
+    S2["window 代理"]
+    S3["document 代理"]
+  end
+  Sandbox -->|"提取动态添加的 JS"| Scripts
+  Sandbox -->|"代理挂载 DOM"| Shadow
+  Shadow --> Done["渲染完成"]
+```
 
 ### window 代理实现
 
@@ -296,7 +311,40 @@ private createProxyDocument() {
 
 1. 整体的代理结构如下（见 [架构 Wiki · 沙箱内核](/wiki/sandbox-core)）：
 
-![js 沙箱.png](./attachments/js 沙箱.png)
+```mermaid
+flowchart TB
+  Exec["沙箱执行环境: with(proxyWindow) 包裹子应用代码"] --> Win["window 代理"]
+  Exec --> Doc["document 代理"]
+  Exec --> Loc["location 代理"]
+  Exec --> His["history 代理"]
+
+  subgraph SG_Win["window 隔离职责"]
+    W1["变量读写隔离"]
+    W2["事件监听代理 (addEventListener)"]
+    W3["定时器清理 (setInterval)"]
+    W4["请求与原生绑定处理 (fetch)"]
+  end
+
+  subgraph SG_Doc["document 隔离职责"]
+    D1["查询方法重写 (querySelectorAll 等)"]
+    D2["特殊属性重写 (forms / links / scripts)"]
+    D3["app-head / app-body 重写"]
+    D4["动态 script / link 转译"]
+  end
+
+  subgraph SG_Loc["location 职责"]
+    L1["路径与域名基准解析"]
+  end
+
+  subgraph SG_His["history 职责"]
+    H1["路由监听回收与虚拟路由扩展"]
+  end
+
+  Win --> SG_Win
+  Doc --> SG_Doc
+  Loc --> SG_Loc
+  His --> SG_His
+```
 
 ## 微前端改动
 
