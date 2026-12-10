@@ -61,11 +61,11 @@ chrome 内存的一些现象：
    - [https://github.com/umijs/qiankun/pull/2829/files](https://github.com/umijs/qiankun/pull/2829/files)
    - [https://github.com/umijs/qiankun/pull/715](https://github.com/umijs/qiankun/pull/715)
 
-![image2024-4-23_15-55-42.png](./attachments/image2024-4-23_15-55-42.png)
+     ![image2024-4-23_15-55-42.png](./attachments/image2024-4-23_15-55-42.png)
 
-    - [https://github.com/micro-zoe/micro-app/issues/1017](https://github.com/micro-zoe/micro-app/issues/1017)
+   - [https://github.com/micro-zoe/micro-app/issues/1017](https://github.com/micro-zoe/micro-app/issues/1017)
 
-![image2024-4-23_16-27-26.png](./attachments/image2024-4-23_16-27-26.png)
+     ![image2024-4-23_16-27-26.png](./attachments/image2024-4-23_16-27-26.png)
 
 ## 内存泄露场景
 

@@ -37,4 +37,4 @@ background-image: url(../images/20230919-1841447….jpg);
 - `loadLinks`：`base` 为该 CSS 文件的绝对 `href`，`url(...)` 相对 CSS 文件解析
 - `loadStyles`：`src` 为空，相对 App 的 html `url` 解析
 
-改写用正则匹配非 `data:` 的 `url()`，再 `new URL(url, baseUrl).href` 拼绝对地址。详见 [实现原理 · 样式隔离](../implementation#shadowDOM 隔离样式的实现)。
+改写用正则匹配非 `data:` 的 `url()`，再 `new URL(url, baseUrl).href` 拼绝对地址。详见 [实现原理 · 样式隔离](../implementation#shadowdom-隔离样式的实现)。

@@ -65,12 +65,12 @@
        - qiankun 沙箱销毁：[https://github.com/umijs/qiankun/pull/2829/files](https://github.com/umijs/qiankun/pull/2829/files)（测试并未将内存完全释放）
        - qiankun 沙箱驻留 [https://github.com/umijs/qiankun/pull/715](https://github.com/umijs/qiankun/pull/715)
 
-![image2024-4-23_15-55-42.png](./attachments/image2024-4-23_15-55-42.png)
+         ![image2024-4-23_15-55-42.png](./attachments/image2024-4-23_15-55-42.png)
 
-            - micro-app 内存问题：[https://github.com/micro-zoe/micro-app/issues/1017](https://github.com/micro-zoe/micro-app/issues/1017)
+       - micro-app 内存问题：[https://github.com/micro-zoe/micro-app/issues/1017](https://github.com/micro-zoe/micro-app/issues/1017)
 
-    - qiankun 调试时发现打开控制台的内存行为和不开控制台的行为不一致。
-        - 当打开控制台的时候，由于 chrome 调试，对部分内存不会进行释放，此时引用时 GC Root。而在关闭控制台下会进行释放。（那么什么情况下会标记为 GC Root 呢）
+   - qiankun 调试时发现打开控制台的内存行为和不开控制台的行为不一致。
+     - 当打开控制台的时候，由于 chrome 调试，对部分内存不会进行释放，此时引用时 GC Root。而在关闭控制台下会进行释放。（那么什么情况下会标记为 GC Root 呢）
 
 ## 结论
 
