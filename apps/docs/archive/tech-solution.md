@@ -32,8 +32,8 @@ flowchart TB
      - 虽然卸载了 svg，但是又存在个别 App 卸载失败的问题，因此又在 Platform / App 打包的时候为 svg 加上统一前缀。
    - 当前方案的不足：
      - 该方案能解决问题，并未做到 Platform / App 资源间完全的隔离。
-3. js 文件名称冲突问题
-   - 问题描述：在联邦模块中，App 将 shared 依赖打包后 chunkId（若使用默认短数字 chunkId）可能会出现冲突，导致不同子应用间加载错 chunk。
+3. JS 文件名称冲突问题
+   - 问题描述：在联邦模块中，App 将 `shared` 依赖打包后 `chunkId`（若使用默认短数字 `chunkId`）可能会出现冲突，导致不同子应用间加载错 chunk。
    - 当前解决方案：
      - 通过 webpack 为打包后的 chunk id 加上项目前缀。
    - 当前方案的不足：
@@ -63,15 +63,15 @@ flowchart TB
 
 - [ ] 样式隔离（App 间 / Platform 与 App / App 与 Widget）
 - [ ] 元素隔离
-- [ ] js 运行隔离
+- [ ] JS 运行隔离
 - [ ] App 技术栈无关
 - [ ] App 无需关心是否被接入
 
 **目标二**
 
 - [ ] 在不做太多隔离工作的情况下进行样式隔离（同上三类）
-- [ ] svg 隔离
-- [ ] App 技术栈统一的前提下，js 运行互不影响
+- [ ] SVG 隔离
+- [ ] App 技术栈统一的前提下，JS 运行互不影响
 - [ ] App 接入方式统一
 
 以上目标对应的前提是：
@@ -88,64 +88,64 @@ flowchart TB
 
 ### 样式隔离
 
-| 目标   | 方案                                                                                                             | 实现方式                                                                                                                                                 | 目标实现                                                                        | 优点                                                                                                           | 缺点                                                                                                                                                                                                                                                                                                                  |
-| ------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 目标二 | 手动添加类名/样式前缀                                                                                            | Platform、App 都遵循前缀规范，添加各自的类名前缀。样式覆盖时采用各自的类名前缀进行覆盖。                                                                 | ✅ App 间样式隔离<br>❌ Platform 与 App 样式隔离<br>❌ App 与 Widget 间样式隔离 |                                                                                                                | <ul><li>App 需要遵循较多开发规范约束才能达到隔离的效果，开发心智负担较大。</li><li>所有组件库需要配合提供样式前缀等功能才能达到 App 间样式隔离的目的。</li></ul>                                                                                                                                                      |
-| 目标二 | 动态样式加载与卸载                                                                                               | 在加载 App 之前记录已有的 <code>style</code> / <code>link</code> 标签，在 App 卸载后，将 <code>style</code> / <code>link</code> 标签恢复到之前记录的状态 | ✅ App 间样式隔离<br>❌ Platform 与 App 样式隔离<br>❌ App 与 Widget 间样式隔离 | 处理比较简单                                                                                                   | <ul><li>App 切换无法保证时序的正确性，可能会出现样式卸载错误问题。</li><li>不易控制 App 内部动态添加的 <code>style</code> / <code>link</code> 标签。</li></ul>                                                                                                                                                        |
-| 目标二 | <ul><li><code>css-modules</code></li><li><code>styled-components</code></li><li><code>css-in-js</code></li></ul> | 每个组件内部都会生成一个独有的类名                                                                                                                       | ✅ App 间样式隔离<br>❌ Platform 与 App 样式隔离<br>❌ App 与 Widget 间样式隔离 |                                                                                                                | <ul><li>只能控制自身的隔离性，不能解决对组件库样式覆盖时造成的冲突。</li><li>改造成本过大，需要改造所有项目及组件库。</li></ul>                                                                                                                                                                                       |
-| 目标二 | 构建时样式隔离（样式命名空间 <code>namespace css</code>）                                                        | 通过 webpack 为根节点添加唯一类名，css 选择器添加 scoped，如 <code>.demo {}</code> 变为 <code>.app .demo {}</code>                                       | ✅ App 间样式隔离<br>❌ Platform 与 App 样式隔离<br>❌ App 与 Widget 间样式隔离 | <ul><li>相较于手动添加类名前缀，此方案更简单</li><li>qiankun、micro-app 都有此方案的实现，较为成熟。</li></ul> | <ul><li>需要通过 js 约束添加的 dom 都在 App 内，否则添加 scoped css 后弹窗添加到 body 后样式会失效。</li><li>由于打包后所有 css 都会加 <code>.app</code> 选择器，所以需要对 <code>html</code> / <code>body</code> 等元素进行特殊处理。</li></ul>                                                                      |
-| 目标一 | 构建时样式隔离（<code>scoped css</code>，类似 Vue）                                                              | 每个节点都会加一个唯一标识符，css 选择器的最后一级添加该标识符，如 <code>.demo {}</code> 变为 <code>.demo[name=app] {}</code>                            | ✅ App 间样式隔离<br>✅ Platform 与 App 样式隔离<br>✅ App 与 Widget 间样式隔离 | 兼容性较好，能完全隔离                                                                                         | <ul><li>由于是编译处理，所以对动态添加的 widget 是不会有 scoped，此时进行样式覆盖也是无效的。</li><li>需要对技术栈进行约定，比如 React，只能处理 <code>createElement</code> / <code>cloneElement</code> 语法，无法处理 <code>dangerouslySetInnerHTML</code> 设置的 DOM。</li><li>理论上会导致编译速度变慢。</li></ul> |
-| 目标一 | shadow DOM                                                                                                       | App <code>style</code> / <code>link</code> 都添加到 shadow DOM 中                                                                                        | ✅ App 间样式隔离<br>✅ Platform 与 App 样式隔离<br>✅ App 与 Widget 间样式隔离 | <ul><li>css 完全隔离</li><li>qiankun、micro-app、wujie 都有用 shadow DOM 实现，该方案比较成熟。</li></ul>      | <ul><li>需要通过 js 约束添加的 dom 都在 App 内。</li><li>shadowDOM 自身与框架之间存在一些兼容性问题，比如 <a href="https://github.com/facebook/react/issues/10422" target="_blank" rel="noreferrer">React 事件冒泡</a></li></ul>                                                                                      |
-| 目标一 | iframe                                                                                                           | App <code>style</code> / <code>link</code> 都在 iframe 中加载                                                                                            | ✅ App 间样式隔离<br>✅ Platform 与 App 样式隔离<br>✅ App 与 Widget 间样式隔离 | <ul><li>css 完全隔离</li><li>其他静态资源也完全隔离</li></ul>                                                  | <ul><li>隔离后会导致弹窗无法居中，难以解决。</li><li>隔离后会导致事件无法冒泡到全局，解决较复杂。</li></ul>                                                                                                                                                                                                           |
+| 目标   | 方案                                                                                                             | 实现方式                                                                                                     | 目标实现                                                                        | 优点                                                                                                           | 缺点                                                                                                                                                                                                                                                                                                                               |
+| ------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 目标二 | 手动添加类名/样式前缀                                                                                            | Platform、App 都遵循前缀规范，添加各自的类名前缀。样式覆盖时采用各自的类名前缀进行覆盖。                     | ✅ App 间样式隔离<br>❌ Platform 与 App 样式隔离<br>❌ App 与 Widget 间样式隔离 |                                                                                                                | <ul><li>App 需要遵循较多开发规范约束才能达到隔离的效果，开发心智负担较大。</li><li>所有组件库需要配合提供样式前缀等功能才能达到 App 间样式隔离的目的。</li></ul>                                                                                                                                                                   |
+| 目标二 | 动态样式加载与卸载                                                                                               | 在加载 App 之前记录已有的 `style` / `link` 标签，在 App 卸载后，将 `style` / `link` 标签恢复到之前记录的状态 | ✅ App 间样式隔离<br>❌ Platform 与 App 样式隔离<br>❌ App 与 Widget 间样式隔离 | 处理比较简单                                                                                                   | <ul><li>App 切换无法保证时序的正确性，可能会出现样式卸载错误问题。</li><li>不易控制 App 内部动态添加的 <code>style</code> / <code>link</code> 标签。</li></ul>                                                                                                                                                                     |
+| 目标二 | <ul><li><code>css-modules</code></li><li><code>styled-components</code></li><li><code>css-in-js</code></li></ul> | 每个组件内部都会生成一个独有的类名                                                                           | ✅ App 间样式隔离<br>❌ Platform 与 App 样式隔离<br>❌ App 与 Widget 间样式隔离 |                                                                                                                | <ul><li>只能控制自身的隔离性，不能解决对组件库样式覆盖时造成的冲突。</li><li>改造成本过大，需要改造所有项目及组件库。</li></ul>                                                                                                                                                                                                    |
+| 目标二 | 构建时样式隔离（样式命名空间 `namespace css`）                                                                   | 通过 webpack 为根节点添加唯一类名，CSS 选择器添加 `scoped`，如 `.demo {}` 变为 `.app .demo {}`               | ✅ App 间样式隔离<br>❌ Platform 与 App 样式隔离<br>❌ App 与 Widget 间样式隔离 | <ul><li>相较于手动添加类名前缀，此方案更简单</li><li>qiankun、micro-app 都有此方案的实现，较为成熟。</li></ul> | <ul><li>需要通过 JS 约束添加的 DOM 都在 App 内，否则添加 <code>scoped css</code> 后弹窗添加到 <code>body</code> 后样式会失效。</li><li>由于打包后所有 CSS 都会加 <code>.app</code> 选择器，所以需要对 <code>html</code> / <code>body</code> 等元素进行特殊处理。</li></ul>                                                         |
+| 目标一 | 构建时样式隔离（`scoped css`，类似 Vue）                                                                         | 每个节点都会加一个唯一标识符，CSS 选择器的最后一级添加该标识符，如 `.demo {}` 变为 `.demo[name=app] {}`      | ✅ App 间样式隔离<br>✅ Platform 与 App 样式隔离<br>✅ App 与 Widget 间样式隔离 | 兼容性较好，能完全隔离                                                                                         | <ul><li>由于是编译处理，所以对动态添加的 widget 是不会有 <code>scoped</code>，此时进行样式覆盖也是无效的。</li><li>需要对技术栈进行约定，比如 React，只能处理 <code>createElement</code> / <code>cloneElement</code> 语法，无法处理 <code>dangerouslySetInnerHTML</code> 设置的 DOM。</li><li>理论上会导致编译速度变慢。</li></ul> |
+| 目标一 | shadow DOM                                                                                                       | App `style` / `link` 都添加到 shadow DOM 中                                                                  | ✅ App 间样式隔离<br>✅ Platform 与 App 样式隔离<br>✅ App 与 Widget 间样式隔离 | <ul><li>CSS 完全隔离</li><li>qiankun、micro-app、wujie 都有用 shadow DOM 实现，该方案比较成熟。</li></ul>      | <ul><li>需要通过 JS 约束添加的 DOM 都在 App 内。</li><li>shadowDOM 自身与框架之间存在一些兼容性问题，比如 <a href="https://github.com/facebook/react/issues/10422" target="_blank" rel="noreferrer">React 事件冒泡</a></li></ul>                                                                                                   |
+| 目标一 | iframe                                                                                                           | App `style` / `link` 都在 iframe 中加载                                                                      | ✅ App 间样式隔离<br>✅ Platform 与 App 样式隔离<br>✅ App 与 Widget 间样式隔离 | <ul><li>CSS 完全隔离</li><li>其他静态资源也完全隔离</li></ul>                                                  | <ul><li>隔离后会导致弹窗无法居中，难以解决。</li><li>隔离后会导致事件无法冒泡到全局，解决较复杂。</li></ul>                                                                                                                                                                                                                        |
 
 ### 元素隔离
 
-元素隔离的目的是让 App 内的节点能够都挂载 App 根节点内部，比如弹窗、svg 等等。防止 App dom 元素与 Platform 元素冲突。
+元素隔离的目的是让 App 内的节点能够都挂载 App 根节点内部，比如弹窗、SVG 等等。防止 App DOM 元素与 Platform 元素冲突。
 
-| 目标   | 方案              | 实现                                                         | 实现目标    | 优点                                        | 缺点                                                                                                    |
-| ------ | ----------------- | ------------------------------------------------------------ | ----------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 目标二 | svg-sprite-loader | App 添加 svg 名称前缀防止冲突                                | ✅ svg 隔离 | <ul><li>使用简单</li><li>不用改造</li></ul> | App 的 svg 需要按照统一规范进行开发。                                                                   |
-| 目标二 | @svgr/webpack     | svg 节点在 App 中以 HTML 形式存在                            | ✅ svg 隔离 | 使用简单                                    | App 的 svg 需要按照统一规范进行开发。                                                                   |
-| 目标一 | js 代理           | 对 document 进行代理，让 App 内部节点都挂载到 App 根节点以下 | ✅ 元素隔离 | 元素都隔离                                  | js 处理有一定的复杂度。                                                                                 |
-| 目标一 | iframe            | iframe 隔离                                                  | ✅ 元素隔离 | 隔离简单                                    | <ul><li>隔离后会导致弹窗无法居中，难以解决</li><li>隔离后会导致事件无法冒泡到全局，解决较复杂</li></ul> |
+| 目标   | 方案                | 实现                                                           | 实现目标    | 优点                                        | 缺点                                                                                                    |
+| ------ | ------------------- | -------------------------------------------------------------- | ----------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 目标二 | `svg-sprite-loader` | App 添加 SVG 名称前缀防止冲突                                  | ✅ SVG 隔离 | <ul><li>使用简单</li><li>不用改造</li></ul> | App 的 SVG 需要按照统一规范进行开发。                                                                   |
+| 目标二 | `@svgr/webpack`     | SVG 节点在 App 中以 HTML 形式存在                              | ✅ SVG 隔离 | 使用简单                                    | App 的 SVG 需要按照统一规范进行开发。                                                                   |
+| 目标一 | JS 代理             | 对 `document` 进行代理，让 App 内部节点都挂载到 App 根节点以下 | ✅ 元素隔离 | 元素都隔离                                  | JS 处理有一定的复杂度。                                                                                 |
+| 目标一 | iframe              | iframe 隔离                                                    | ✅ 元素隔离 | 隔离简单                                    | <ul><li>隔离后会导致弹窗无法居中，难以解决</li><li>隔离后会导致事件无法冒泡到全局，解决较复杂</li></ul> |
 
-### js 隔离
+### JS 隔离
 
-| 目标   | 方案         | 实现                                                                                                                                                          | 目标实现                                     | 优点                                                                                        | 缺点                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 目标二 | webpack 打包 | 采用 webpack 打包，将变量都约束在模块内部，并约束不对 window 进行修改等操作。                                                                                 | ✅ App 技术栈统一的前提下，js 运行互不影响。 |                                                                                             | 需要通过规范约束，无法做到完全的隔离。                                                                                                                                                                                                                                                                                                                                                                               |
-| 目标一 | 快照模式     | 当进入 App 时，记录 Platform 当前的 window 环境，当 App 卸载时，将当前 window 环境还原成 Platform 时的 window 环境。                                          | ✅ js 隔离                                   | <ul><li>处理简单</li><li>qiankun 将该方案作为降级处理</li></ul>                             | <ul><li>只能隔离 App 间的覆盖问题，Platform 与 App 还是共用一个 window</li><li>只能约束全局变量，无法处理 Dom 约束等问题。</li></ul>                                                                                                                                                                                                                                                                                 |
-| 目标一 | window 代理  | 重写 <code>window</code> / <code>document</code> 上的部分方法，使得 App 内 document 添加节点时，都代理到 App 内，而非 <code>document.body</code> 等外部节点。 | ✅ js 隔离                                   | <ul><li>没有 Dom 割裂等问题</li><li>qiankun、micro-app 都采用该方案，技术较为成熟</li></ul> | 需要覆写 <code>window</code> / <code>document</code> 等变量，有一定的复杂度。                                                                                                                                                                                                                                                                                                                                        |
-| 目标一 | iframe       | App js 在 iframe 中执行                                                                                                                                       | ✅ js 隔离                                   | 资源完全隔离                                                                                | <ul><li>Url 不同步问题，浏览器刷新 iframe url 状态丢失、后退前进按钮无法使用</li><li>UI 隔离<ul><li>比如弹窗全局居中问题（resize 也需要居中）</li><li>比如 iframe 的 Dropdown 想要在 Platform 上触发点击事件时关闭。</li></ul></li><li>上下文完全隔离，比如 token 等状态需要进行同步。</li><li>慢。每次子应用进入都是一次浏览器上下文重建、资源重新加载的过程。</li><li>无法共享依赖，会导致资源重复加载。</li></ul> |
+| 目标   | 方案          | 实现                                                                                                                           | 目标实现                                     | 优点                                                                                        | 缺点                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 目标二 | webpack 打包  | 采用 webpack 打包，将变量都约束在模块内部，并约束不对 `window` 进行修改等操作。                                                | ✅ App 技术栈统一的前提下，JS 运行互不影响。 |                                                                                             | 需要通过规范约束，无法做到完全的隔离。                                                                                                                                                                                                                                                                                                                                                                               |
+| 目标一 | 快照模式      | 当进入 App 时，记录 Platform 当前的 `window` 环境，当 App 卸载时，将当前 `window` 环境还原成 Platform 时的 `window` 环境。     | ✅ JS 隔离                                   | <ul><li>处理简单</li><li>qiankun 将该方案作为降级处理</li></ul>                             | <ul><li>只能隔离 App 间的覆盖问题，Platform 与 App 还是共用一个 <code>window</code></li><li>只能约束全局变量，无法处理 DOM 约束等问题。</li></ul>                                                                                                                                                                                                                                                                    |
+| 目标一 | `window` 代理 | 重写 `window` / `document` 上的部分方法，使得 App 内 `document` 添加节点时，都代理到 App 内，而非 `document.body` 等外部节点。 | ✅ JS 隔离                                   | <ul><li>没有 DOM 割裂等问题</li><li>qiankun、micro-app 都采用该方案，技术较为成熟</li></ul> | 需要覆写 `window` / `document` 等变量，有一定的复杂度。                                                                                                                                                                                                                                                                                                                                                              |
+| 目标一 | iframe        | App JS 在 iframe 中执行                                                                                                        | ✅ JS 隔离                                   | 资源完全隔离                                                                                | <ul><li>URL 不同步问题，浏览器刷新 iframe URL 状态丢失、后退前进按钮无法使用</li><li>UI 隔离<ul><li>比如弹窗全局居中问题（resize 也需要居中）</li><li>比如 iframe 的 Dropdown 想要在 Platform 上触发点击事件时关闭。</li></ul></li><li>上下文完全隔离，比如 token 等状态需要进行同步。</li><li>慢。每次子应用进入都是一次浏览器上下文重建、资源重新加载的过程。</li><li>无法共享依赖，会导致资源重复加载。</li></ul> |
 
 ### 接入方式
 
-| 方案       | 实现                                                                          | 实现目标                           | 优点                                                                          | 缺点                                                                                              |
-| ---------- | ----------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| html entry | 加载时获取 App 的整个 html 来加载 App，分析 html 结构然后执行里面的 js 文件。 | 目标一： ✅ App 无需关心是否被接入 | 能获取到 App 的初始结构，可以通过这些结构直接渲染 App，App 不用关心是否被接入 |                                                                                                   |
-| js entry   | 将 App 打包成 js 的形式，暴露统一的接口供外部调用，如联邦模块。               | 目标二： ✅ App 接入方式统一       | 联邦模块可以轻松的共享 js                                                     | <ul><li>需要向外部暴露接口，App 需要为被接入做一些处理</li><li>需要统一打包后处理的结果</li></ul> |
+| 方案         | 实现                                                                          | 实现目标                           | 优点                                                                          | 缺点                                                                                              |
+| ------------ | ----------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `html-entry` | 加载时获取 App 的整个 HTML 来加载 App，分析 HTML 结构然后执行里面的 JS 文件。 | 目标一： ✅ App 无需关心是否被接入 | 能获取到 App 的初始结构，可以通过这些结构直接渲染 App，App 不用关心是否被接入 |                                                                                                   |
+| `js-entry`   | 将 App 打包成 JS 的形式，暴露统一的接口供外部调用，如联邦模块。               | 目标二： ✅ App 接入方式统一       | 联邦模块可以轻松的共享 JS                                                     | <ul><li>需要向外部暴露接口，App 需要为被接入做一些处理</li><li>需要统一打包后处理的结果</li></ul> |
 
-html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platform 更加解耦。因此，采用 html entry 会更好一些。
+`html-entry` 相较于 `js-entry`，App 的接入方式会更简单，App 与 Platform 更加解耦。因此，采用 `html-entry` 会更好一些。
 
 ### 路由方式
 
-| 方案     | 实现                                                                                                                                           | 实现目标                           | 优点                                                          | 缺点                                                                                                                                                                                                            |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 虚拟路由 | 子应用与主应用路由分开，子应用路由当做 <code>?app=xxx</code> 的形式添加到 url 中，如 <code>/platform/home?system=%2Fsystem%2Findex.html</code> | 目标一： ✅ App 无需关心是否被接入 | 不用关心子应用的路由形式，子应用能够更好的独立运行。          | <ul><li>url 不够直观</li><li>应用间的跳转需要通过特定的方式来跳转，实际上还是没有完全独立（但如果只是 Platform 控制 App 切换时，App 能保持独立）。</li><li>有一定的开发成本，需要进行路由同步等行为。</li></ul> |
-| 共享路由 | 子应用和主应用的路由都对应于同一个 url，如 <code>/app/system/index.html</code>                                                                 | 目标二： ✅ App 接入方式统一       | <ul><li>url 比较直观，符合直觉</li><li>开发成本较小</li></ul> | App 路由的 basename 需要根据在 Platform 中具体的使用情况来定，存在耦合性。                                                                                                                                      |
+| 方案     | 实现                                                                                                                     | 实现目标                           | 优点                                                          | 缺点                                                                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 虚拟路由 | 子应用与主应用路由分开，子应用路由当做 `?app=xxx` 的形式添加到 URL 中，如 `/platform/home?system=%2Fsystem%2Findex.html` | 目标一： ✅ App 无需关心是否被接入 | 不用关心子应用的路由形式，子应用能够更好的独立运行。          | <ul><li>URL 不够直观</li><li>应用间的跳转需要通过特定的方式来跳转，实际上还是没有完全独立（但如果只是 Platform 控制 App 切换时，App 能保持独立）。</li><li>有一定的开发成本，需要进行路由同步等行为。</li></ul> |
+| 共享路由 | 子应用和主应用的路由都对应于同一个 URL，如 `/app/system/index.html`                                                      | 目标二： ✅ App 接入方式统一       | <ul><li>URL 比较直观，符合直觉</li><li>开发成本较小</li></ul> | App 路由的 `basename` 需要根据在 Platform 中具体的使用情况来定，存在耦合性。                                                                                                                                    |
 
-针对目标二，采用共享路由处理更简单，url 也更直观。针对目标一，采用虚拟路由更符合 App 独立运行的需求。
+针对目标二，采用共享路由处理更简单，URL 也更直观。针对目标一，采用虚拟路由更符合 App 独立运行的需求。
 
 ### 遍历业界方案
 
 基于以上几种方式进行组合，再结合业界已有方案，有以下理论可行方案：
 
-#### 方案一： css 命名空间 + scoped css + window 代理 + 共享路由
+#### 方案一： CSS 命名空间 + `scoped css` + `window` 代理 + 共享路由
 
 实现：
 
-- Platform 采用 socped css 的方式隔离 css。
-- 通过 window 代理将 App 的节点都约束到 App 根节点内部，通过 webpack 为 App 所有的 css 选择器添加命名空间。
+- Platform 采用 `scoped css` 的方式隔离 CSS。
+- 通过 `window` 代理将 App 的节点都约束到 App 根节点内部，通过 webpack 为 App 所有的 CSS 选择器添加命名空间。
 
 目标实现：
 
@@ -166,12 +166,12 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 
 缺点：
 
-- scoped css 的缺点会在 Platform 上体现，因此对 Platform 有一定的约束。
+- `scoped css` 的缺点会在 Platform 上体现，因此对 Platform 有一定的约束。
 - 由于 App 采用前缀的方式进行样式隔离，所以可能会影响到 Widget 的样式。
 
-#### 方案二：shadow DOM + window 代理 + 虚拟路由
+#### 方案二：shadow DOM + `window` 代理 + 虚拟路由
 
-实现：通过 window 代理将 App 的节点都约束到 shadow DOM 内。
+实现：通过 `window` 代理将 App 的节点都约束到 shadow DOM 内。
 
 目标实现：
 
@@ -192,8 +192,8 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 
 缺点：
 
-- [qiankun 官方推荐不使用](https://github.com/umijs/qiankun/pull/1061)[ shadow DOM](https://github.com/umijs/qiankun/pull/1061)，[shadow-dom 与 react <17 兼容问题](https://github.com/umijs/qiankun/issues/2013)，(测试时没有发现有问题，业界通过 [react-shadow-dom-retarget-events](https://www.npmjs.com/package/react-shadow-dom-retarget-events) 解决）。
-- qiankun 还提到 shadow DOM 可能还会存在一些其他的兼容性问题，如 @font-face、 svg 等。
+- [qiankun 官方推荐不使用 shadow DOM](https://github.com/umijs/qiankun/pull/1061)，[shadow-dom 与 react &lt;17 兼容问题](https://github.com/umijs/qiankun/issues/2013)（测试时没有发现有问题，业界通过 [react-shadow-dom-retarget-events](https://www.npmjs.com/package/react-shadow-dom-retarget-events) 解决）。
+- qiankun 还提到 shadow DOM 可能还会存在一些其他的兼容性问题，如 `@font-face`、SVG 等。
 
 #### 方案三：shadow DOM + iframe + 虚拟路由
 
@@ -255,19 +255,19 @@ html entry 相较于 js entry，App 的接入方式会更简单，App 与 Platfo
 另外，考虑到 Widget 的存在，并且 Widget 理论上是需要共享运行环境的，所以Widget 之间仅需要做 css 的隔离即可。而 css 的隔离需要考虑 App 与 Widget 之间的嵌套关系，这种嵌套关系的样式隔离目前有两种解决方案：
 
 1. shadow DOM 隔离：
-   - shadow DOM 隔离的前提是需要约束 Widget 里的 dom 都在 Widget 当中。这个其实不大容易做到，因为很可能会用到一些使用了 document.body 的组件，从而导致样式失效。
-2. scoped css 隔离：
-   - scoped css 有一些本身存在的一些缺点没法解决，但放在 widget 之中似乎可以解决嵌套样式覆盖问题。比如 App 内除组件外的样式（即 App 用户覆盖的样式）在 webpack 打包时都采用 scoped css，让 App 中用户设置的样式不影响到 Widget。
+   - shadow DOM 隔离的前提是需要约束 Widget 里的 DOM 都在 Widget 当中。这个其实不大容易做到，因为很可能会用到一些使用了 `document.body` 的组件，从而导致样式失效。
+2. `scoped css` 隔离：
+   - `scoped css` 有一些本身存在的一些缺点没法解决，但放在 Widget 之中似乎可以解决嵌套样式覆盖问题。比如 App 内除组件外的样式（即 App 用户覆盖的样式）在 webpack 打包时都采用 `scoped css`，让 App 中用户设置的样式不影响到 Widget。
    - 这种方法的缺点是没法避免组件库之间的样式冲突问题。
 
-如果 widget 能保证不使用 document.body 等内容，那么它将更适合 Widget 的隔离方案。否则，scoped css 会更好一些。考虑到 widget 的使用场景不同，对应的解决方法也不相同，以下方案主要针对 widget 可能会使用到 document.body 的情况考虑，并且允许 App 与 Widget 使用的组件库的都无前缀的情况，此时采用 scoped css 来隔离 widget 的样式。
+如果 Widget 能保证不使用 `document.body` 等内容，那么它将更适合 Widget 的隔离方案。否则，`scoped css` 会更好一些。考虑到 Widget 的使用场景不同，对应的解决方法也不相同，以下方案主要针对 Widget 可能会使用到 `document.body` 的情况考虑，并且允许 App 与 Widget 使用的组件库都无前缀的情况，此时采用 `scoped css` 来隔离 Widget 的样式。
 
-### 方案一：shadow DOM + window 代理 + html entry + 虚拟路由
+### 方案一：shadow DOM + `window` 代理 + `html-entry` + 虚拟路由
 
 实现：
 
-- 采用 html entry 的方式加载 App，通过 window 代理将 App 的节点都添加到 shadow DOM 内。如 micro-app、qiankun。
-- 通过 scoped css 保证 App 与 Widget 间的样式隔离
+- 采用 `html-entry` 的方式加载 App，通过 `window` 代理将 App 的节点都添加到 shadow DOM 内。如 micro-app、qiankun。
+- 通过 `scoped css` 保证 App 与 Widget 间的样式隔离
 
 ```mermaid
 flowchart TB
@@ -297,17 +297,17 @@ flowchart TB
 
 缺点：
 
-- [qiankun 官方推荐不使用](https://github.com/umijs/qiankun/pull/1061)[ shadow DOM](https://github.com/umijs/qiankun/pull/1061)，[shadow-dom 与 react <17 兼容问题](https://github.com/umijs/qiankun/issues/2013)，(但是测试时没有发现问题，业界采用[react-shadow-dom-retarget-events](https://www.npmjs.com/package/react-shadow-dom-retarget-events)解决）。
-- App 需要为 widget 的隔离做样式隔离的处理，防止自身样式影响到 widget。
+- [qiankun 官方推荐不使用 shadow DOM](https://github.com/umijs/qiankun/pull/1061)，[shadow-dom 与 react &lt;17 兼容问题](https://github.com/umijs/qiankun/issues/2013)（但是测试时没有发现问题，业界采用 [react-shadow-dom-retarget-events](https://www.npmjs.com/package/react-shadow-dom-retarget-events) 解决）。
+- App 需要为 Widget 的隔离做样式隔离的处理，防止自身样式影响到 Widget。
 - 虚拟路由会让主应用路由和子应用路由共存，应用间的路由切换相较于共享路由更复杂。
 
-### 方案二： css 命名空间 + scoped css + window 代理 + html entry + 共享路由
+### 方案二：CSS 命名空间 + `scoped css` + `window` 代理 + `html-entry` + 共享路由
 
 实现：
 
-- Platform 采用 scoped css 的方式隔离 css。
-- 通过 html entry 的方式加载 App，通过 window 代理将 App 的节点都约束到 App 根节点内部，通过 webpack 为 App 所有的 css 选择器添加命名空间。
-- App 样式覆盖时（不包括组件库样式）采用 scoped css，使得 App 样式不影响 Widget 样式。
+- Platform 采用 `scoped css` 的方式隔离 CSS。
+- 通过 `html-entry` 的方式加载 App，通过 `window` 代理将 App 的节点都约束到 App 根节点内部，通过 webpack 为 App 所有的 CSS 选择器添加命名空间。
+- App 样式覆盖时（不包括组件库样式）采用 `scoped css`，使得 App 样式不影响 Widget 样式。
 
 ```mermaid
 flowchart TB
@@ -335,14 +335,14 @@ flowchart TB
 
 缺点：
 
-- scoped css 的缺点会在 Platform 上体现，因此对 Platform 的技术栈以及使用的组件有一定的限制。
-- App 需要为 Widget 的样式隔离做 scoped css 样式处理，此时对 css 的引入方式有一定的要求。
+- `scoped css` 的缺点会在 Platform 上体现，因此对 Platform 的技术栈以及使用的组件有一定的限制。
+- App 需要为 Widget 的样式隔离做 `scoped css` 样式处理，此时对 CSS 的引入方式有一定的要求。
 
 ## 具体实现
 
 ### 方案一：
 
-采用 shadow DOM + window proxy + 虚拟路由的方案。
+采用 shadow DOM + `window proxy` + 虚拟路由的方案。
 
 #### 整体流程
 
@@ -428,7 +428,7 @@ flowchart TB
 
 ### 方案二：
 
-采用 scoped css + namespace css + window proxy + 共享路由的方案。
+采用 `scoped css` + `namespace css` + `window proxy` + 共享路由的方案。
 
 #### 整体流程（共享路由）
 
@@ -445,11 +445,11 @@ flowchart LR
   App["App history/location 代理"] <--> Query
 ```
 
-#### namespace 实现思路
+#### `namespace` 实现思路
 
-实现目标：将 App 的 css 都添加 namespace，使 App 间样式不相互影响。
+实现目标：将 App 的 CSS 都添加 `namespace`，使 App 间样式不相互影响。
 
-核心实现逻辑：通过 webpack loader 处理所有 css 样式，将样式选择器前面加上当前项目的选择器（根命名空间），参考 [compileStyle](https://github.com/vuejs/component-compiler-utils/blob/master/lib/stylePlugins/scoped.ts)：
+核心实现逻辑：通过 webpack loader 处理所有 CSS 样式，将样式选择器前面加上当前项目的选择器（根命名空间），参考 [compileStyle](https://github.com/vuejs/component-compiler-utils/blob/master/lib/stylePlugins/scoped.ts)：
 **添加根命名空间**
 
 ```js
@@ -492,14 +492,14 @@ module.exports = function (source) {
 
 存在的问题：
 
-- 所有的内容都添加了命名空间，导致 base.css 里全局样式属性最终会失效，需要增加忽略某些文件或标签的功能等。
+- 所有的内容都添加了命名空间，导致 `base.css` 里全局样式属性最终会失效，需要增加忽略某些文件或标签的功能等。
 - 该方案无法解决 Platform / App 嵌套时产生的样式覆盖。
 
-#### scoped css 实现思路
+#### `scoped css` 实现思路
 
-实现目标：将 Platfrom 的 css 打包为 scoped css，使其不影响 App 样式。将 App 用户设置的样式打包为 scoped css（不打包组件库样式，因为 scoped css 并不能处理组件库内部的一些 dangerouslySetInnerHTML），让其不影响 Widget。
+实现目标：将 Platform 的 CSS 打包为 `scoped css`，使其不影响 App 样式。将 App 用户设置的样式打包为 `scoped css`（不打包组件库样式，因为 `scoped css` 并不能处理组件库内部的一些 `dangerouslySetInnerHTML`），让其不影响 Widget。
 
-核心实现逻辑：主应用打包时，为所有的 React 节点添加固定的属性，如 `data-id-app`，为所有的 css 选择器添加属性约束，如 `.demo[data-id-platform]`。
+核心实现逻辑：主应用打包时，为所有的 React 节点添加固定的属性，如 `data-id-app`，为所有的 CSS 选择器添加属性约束，如 `.demo[data-id-platform]`。
 
 1. 所有节点添加属性的实现：[参考实现](https://github.com/gaoxiaoliangz/react-scoped-css/blob/main/packages/babel-plugin-react-scoped-css/index.js)
    **babel-plugin-scoped-element**
@@ -601,7 +601,7 @@ module.exports = function ({ types: t }, option) {
 };
 ```
 
-1. 所有 css 选择器添加 属性约束的实现，参考 @vue/component-compiler-utils 中的 [compileStyle](https://github.com/vuejs/component-compiler-utils/blob/master/lib/stylePlugins/scoped.ts)，借助 postcss 根据不同的选择器为节点添加属性。[使用参考](https://github.com/gaoxiaoliangz/react-scoped-css/blob/main/packages/scoped-css-loader/index.js)
+2. 所有 CSS 选择器添加属性约束的实现，参考 `@vue/component-compiler-utils` 中的 [compileStyle](https://github.com/vuejs/component-compiler-utils/blob/master/lib/stylePlugins/scoped.ts)，借助 postcss 根据不同的选择器为节点添加属性。[使用参考](https://github.com/gaoxiaoliangz/react-scoped-css/blob/main/packages/scoped-css-loader/index.js)
    **scoped-css-loader**
 
 ```js
@@ -629,47 +629,47 @@ module.exports = function (source) {
 };
 ```
 
-1. 已知问题
-   - dangerouslySetInnerHTML 无法通过编译时处理，只有通过全局样式覆盖或运行时时来处理。
-   - rc-tabs 添加的节点没有加属性，需排查。
-   - 一些全局文件比如 base.css 等加了 scoped 后由于 html 只能添加到 #app 以下，所以 body/html 等元素会失效。因此要采取某种策略解决该问题。
-   - 如果要进行样式覆盖时，由于 scss 不支持类似 >>> /deep/ 深度选择，因此需要采取其他策略解决覆盖问题，如注释语法，参考 micro-app。
-   - 在 platform 中加入该 loader 后，热更新时偶尔会出现样式错乱问题，webpack loader 热更新有一点问题，需要排查。
+3. 已知问题
+   - `dangerouslySetInnerHTML` 无法通过编译时处理，只有通过全局样式覆盖或运行时来处理。
+   - `rc-tabs` 添加的节点没有加属性，需排查。
+   - 一些全局文件比如 `base.css` 等加了 `scoped` 后由于 `html` 只能添加到 `#app` 以下，所以 `body` / `html` 等元素会失效。因此要采取某种策略解决该问题。
+   - 如果要进行样式覆盖时，由于 SCSS 不支持类似 `>>>` `/deep/` 深度选择，因此需要采取其他策略解决覆盖问题，如注释语法，参考 micro-app。
+   - 在 Platform 中加入该 loader 后，热更新时偶尔会出现样式错乱问题，webpack loader 热更新有一点问题，需要排查。
 
 方案一和方案二的主要区别在于是否采用 shadow DOM 和虚拟路由，这两个差异导致了 App 接入方式的不同。
 
-总的来说，shadow DOM 的隔离方式是优于 scoped css + namespace css 的，它存在的 react 兼容性问题社区也有相应的解决方案。但是虚拟路由的方式虽然能让 App 达到完全独立，在 url 直观性上较差，且与已有项目的路径相差甚大。
+总的来说，shadow DOM 的隔离方式是优于 `scoped css` + `namespace css` 的，它存在的 React 兼容性问题社区也有相应的解决方案。但是虚拟路由的方式虽然能让 App 达到完全独立，在 URL 直观性上较差，且与已有项目的路径相差甚大。
 
-因此，选择采用方案二（对应目标二），并且可以考虑采用 shadow DOM 的方式来进行 css 的隔离。
+因此，选择采用方案二（对应目标二），并且可以考虑采用 shadow DOM 的方式来进行 CSS 的隔离。
 
 ## 问题
 
 需要注意的一些问题：
 
-1. shadow DOM 可能存在一些未知的兼容性问题（react 事件兼容性问题可解决，主要考虑一些未知的可能存在的兼容性问题）。
-2. 采用 js 沙箱形式执行 js 有可能会导致调试变得困难。
-3. widget 使用场景的限制：
-   - 是否可以约束 widget 不用 document.body 去挂载一些弹窗等，也就是 widget 的节点都不逸出的情况。
-   - 是否允许 App 和 Widget 的组件库没有样式前缀等约束，也就是它们之间的可能的影响。
-4. scoped css 并不是一个完美的选择，它依赖于使用的技术栈，框架使用的方式，css 的引入方式等。
+1. shadow DOM 可能存在一些未知的兼容性问题（React 事件兼容性问题可解决，主要考虑一些未知的可能存在的兼容性问题）。
+2. 采用 JS 沙箱形式执行 JS 有可能会导致调试变得困难。
+3. Widget 使用场景的限制：
+   - 是否可以约束 Widget 不用 `document.body` 去挂载一些弹窗等，也就是 Widget 的节点都不逸出的情况。
+   - 是否允许 App 和 Widget 的组件库没有样式前缀等约束，也就是它们之间可能的影响。
+4. `scoped css` 并不是一个完美的选择，它依赖于使用的技术栈、框架使用的方式、CSS 的引入方式等。
 
 ## 下一步
 
 - [x] 路由分发
 - [x] App 加载、卸载
-- [x] window 代理
-- [x] window 全局变量隔离
-- [x] document 代理
+- [x] `window` 代理
+- [x] `window` 全局变量隔离
+- [x] `document` 代理
 - [x] 将所有 App 节点约束到 App 内部
-- [x] 通过 window 代理来执行动态添加的 script
+- [x] 通过 `window` 代理来执行动态添加的 `script`
 - [x] 请求代理
 - [x] 应用间通信
 
 ## 问题记录
 
 - App
-  - react 卸载时，如果单纯的移除节点和监听的事件，而不通过 unmountComponentAtNode 方法卸载的话，会导致代码还在内存中运行，下次 App 进来时仍然会在内存中渲染。暂时没弄明白为什么全局事件都移除了，内存中的 react 还能响应更新。
+  - React 卸载时，如果单纯的移除节点和监听的事件，而不通过 `unmountComponentAtNode` 方法卸载的话，会导致代码还在内存中运行，下次 App 进来时仍然会在内存中渲染。暂时没弄明白为什么全局事件都移除了，内存中的 React 还能响应更新。
 - shadowDOM
-  - 事件冒泡到 document 后，e.target 为 shadowDOM，而不是内部的节点。
+  - 事件冒泡到 `document` 后，`e.target` 为 shadowDOM，而不是内部的节点。
 - 组件库
-  - 搜索弹出组件采用 body 为边界，导致计算的弹窗位置有问题。因为当为子应用时，body 不再与窗口一致。
+  - 搜索弹出组件采用 `body` 为边界，导致计算的弹窗位置有问题。因为当为子应用时，`body` 不再与窗口一致。

@@ -28,8 +28,8 @@ if (!!codeCache[url]) {
 
 请求缓存后，会发现多微组件页面不再有重复的 widget 请求，加载速度有所提升。
 
-但是这样又导致另外一个问题：由于多个 widget 采用同一个请求回来的结果，多个 widget 同时采用微前端的方式进行创建 window/document 然后执行 js 时，会导致加载页面卡顿。
+但是这样又导致另外一个问题：由于多个 widget 采用同一个请求回来的结果，多个 widget 同时采用微前端的方式创建 `window` / `document` 然后执行 JS 时，会导致加载页面卡顿。
 
-这是因为多个 widget js 是以同步的形式执行，加起来比较耗时，从而导致页面卡顿。
+这是因为多个 widget JS 是以同步的形式执行，加起来比较耗时，从而导致页面卡顿。
 
-解决方式是，将 widget js 的执行放到异步环境中去执行，比如 setTimeout/requestIdleCallback 等，让 js 的执行在合适的时机执行，避免影响用户的交互行为。
+解决方式是，将 widget JS 的执行放到异步环境中去执行，比如 `setTimeout` / `requestIdleCallback` 等，让 JS 的执行在合适的时机执行，避免影响用户的交互行为。

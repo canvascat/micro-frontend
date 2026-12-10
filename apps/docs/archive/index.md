@@ -7,7 +7,7 @@
 ## 怎么读
 
 1. 先看 [技术方案](./tech-solution)、[说明文档](./overview) 建立背景与隔离目标。
-2. 再看 [实现原理](./implementation)（含路由 / html-entry / Shadow DOM / 沙箱 / document 代理的代码说明）。
+2. 再看 [实现原理](./implementation)（含路由 / html-entry / Shadow DOM / 沙箱 / `document` 代理的代码说明）。
 3. 排障看 [问题记录](./problems/) 与内存两篇。
 
 ## 文档索引
@@ -18,8 +18,8 @@
 | ----------------------------------- | ------------------------------------------ |
 | [微前端优势](./advantages)          | 技术栈无关、独立部署、增量升级、独立运行时 |
 | [微前端技术方案](./tech-solution)   | 背景、目标、隔离方案比较、方案一/二取舍    |
-| [微前端说明文档](./overview)        | 改造动机、Shadow + proxy 说明、影响范围    |
-| [方案二的约束](./plan2-constraints) | scoped / namespace / 共享路由约束          |
+| [微前端说明文档](./overview)        | 改造动机、Shadow + Proxy 说明、影响范围    |
+| [方案二的约束](./plan2-constraints) | `scoped` / `namespace` / 共享路由约束      |
 
 ### 实现与内存
 
@@ -37,4 +37,4 @@
 
 ## 实现一句话
 
-`MicroFrontend`（single-spa）→ `MicroApp.load`（`html-loader` + Shadow Root + `createSandboxContainer`）→ `makeEvaluateFactory` 执行 JS → App 自管 `mount/unmount`，沙箱 `unmount` 只 inactive、不 dispose。
+`MicroFrontend`（single-spa）→ `MicroApp.load`（`html-loader` + Shadow Root + `createSandboxContainer`）→ `makeEvaluateFactory` 执行 JS → App 自管 `mount`/`unmount`，沙箱 `unmount` 只 inactive、不 `dispose`。

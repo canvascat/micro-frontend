@@ -7,43 +7,43 @@
 
 ## 背景
 
-某些微前端演进前期的架构中采用 主应用（Platform）+ 子应用（App）的模式，主应用作为应用基座，通过联邦模块的形式进行 App 的加载与卸载。这种模式下存在一些问题，比如：
+某些微前端演进前期的架构中采用主应用（Platform）+ 子应用（App）的模式，主应用作为应用基座，通过联邦模块的形式进行 App 的加载与卸载。这种模式下存在一些问题，比如：
 
-- Platform 与 App 的 css 样式相互影响
-- Platform 与 App 的 svg 命名重复问题
-- Platform 与 App 的 js 文件名称冲突问题
+- Platform 与 App 的 CSS 样式相互影响
+- Platform 与 App 的 SVG 命名重复问题
+- Platform 与 App 的 JS 文件名称冲突问题
 - App 卸载不完全干净的问题
 - ...
 
-总结来说，由于 app 和 platform 之间的静态资源（如 html / css / js 等）没有进行隔离，导致我们在开发 app 的时候需要去关注这些静态资源的加载或执行是否会受到 platform 的影响，或者是影响到 platform。
+总结来说，由于 App 和 Platform 之间的静态资源（如 HTML / CSS / JS 等）没有进行隔离，导致我们在开发 App 的时候需要去关注这些静态资源的加载或执行是否会受到 Platform 的影响，或者是影响到 Platform。
 
 为此，针对上面的问题开发层面也做了一些修改，比如组件库支持样式前缀的功能，但是没有从根本上解决资源间互相影响的问题。
 
 ## 目标
 
-App 能够独立运行，不用关心运行环境，不用关心约束，和对其他人的影响，包括 css、js、框架 等。
+App 能够独立运行，不用关心运行环境，不用关心约束，和对其他人的影响，包括 CSS、JS、框架等。
 
 ## 实现
 
-当 platform 加载 app 时，要达到以上的目的，需要对 app 的 html/css/js 隔离。目前采取的方案是通过 shadowDOM + window 代理的方式进行隔离。
+当 Platform 加载 App 时，要达到以上的目的，需要对 App 的 HTML / CSS / JS 隔离。目前采取的方案是通过 shadowDOM + `window` 代理的方式进行隔离。
 
 ::: tip
-当前仓库的实现在 `packages/micro-frontend`：`MicroApp` 负责 Shadow Root + `loadHtml`；`Sandbox`（Membrane/Compartment）负责 window 代理与 `with` 执行；`patchProxyDocument` 把 `document` 查询/挂载约束在 Shadow 内。逐步说明见 [实现原理](./implementation)（文中已嵌代码）。
+当前仓库的实现在 `packages/micro-frontend`：`MicroApp` 负责 Shadow Root + `loadHtml`；`Sandbox`（Membrane/Compartment）负责 `window` 代理与 `with` 执行；`patchProxyDocument` 把 `document` 查询/挂载约束在 Shadow 内。逐步说明见 [实现原理](./implementation)（文中已嵌代码）。
 :::
 
 ### shadowDOM
 
-shadowDOM 原生支持 css 样式的隔离，所以只需要将 App 的所有节点以包括 style 都添加到 shadowDOM 中，那么就能达到样式互不影响的目的。
+shadowDOM 原生支持 CSS 样式的隔离，所以只需要将 App 的所有节点以及包括 `style` 都添加到 shadowDOM 中，那么就能达到样式互不影响的目的。
 
-这里就有一个问题，App 静态的节点比较容易添加到 shadowDOM 中，如果是动态添加的节点则没那么容易直接添加到 shadowDOM 中。比如 App 中的抽屉，会自动挂载到 document.body 上，这个时候节点就超出了 app 的 shadowDOM 根节点范围。还有动态添加的 style 标签等等都存在同样的问题。
+这里就有一个问题，App 静态的节点比较容易添加到 shadowDOM 中，如果是动态添加的节点则没那么容易直接添加到 shadowDOM 中。比如 App 中的抽屉，会自动挂载到 `document.body` 上，这个时候节点就超出了 App 的 shadowDOM 根节点范围。还有动态添加的 `style` 标签等等都存在同样的问题。
 
-这个问题的根本原因在于 App 和主应用使用了同一个 document 对象。因此，App 使用 document 查询元素时实际上是以整个文档的根节点开始查询的，那么就有可能查询到主应用的节点上，从而导致“App 的 js 修改了主应用的节点”的问题。因此需要采用 window/document 代理来解决这个问题。
+这个问题的根本原因在于 App 和主应用使用了同一个 `document` 对象。因此，App 使用 `document` 查询元素时实际上是以整个文档的根节点开始查询的，那么就有可能查询到主应用的节点上，从而导致“App 的 JS 修改了主应用的节点”的问题。因此需要采用 `window` / `document` 代理来解决这个问题。
 
-### window 代理
+### `window` 代理
 
-在传统模式下，App 的 js 在执行时与主应用处于同一个 window 环境之下，导致它们之间对变量的设置、对 dom 的操作等都存在相互影响的可能。
+在传统模式下，App 的 JS 在执行时与主应用处于同一个 `window` 环境之下，导致它们之间对变量的设置、对 DOM 的操作等都存在相互影响的可能。
 
-通过 window 代理的方式，以主应用的 window 为基准，为 App 单独创建一个代理 window，让 App 所有的 js 都在这个代理 window 环境下执行，从而实现 app 的 js 执行与主应用互不影响的效果。
+通过 `window` 代理的方式，以主应用的 `window` 为基准，为 App 单独创建一个代理 `window`，让 App 所有的 JS 都在这个代理 `window` 环境下执行，从而实现 App 的 JS 执行与主应用互不影响的效果。
 
 ### 流程
 
@@ -64,13 +64,13 @@ flowchart TD
   Shadow --> Done["渲染完成"]
 ```
 
-### window 代理实现
+### `window` 代理实现
 
-1. 通过 eval 和 with 配合，可以让 将一段代码在特定环境下执行，如下：
+1. 通过 `eval` 和 `with` 配合，可以让一段代码在特定环境下执行，如下：
 
 ![image2024-3-8_10-23-9.png](./attachments/image2024-3-8_10-23-9.png)
 
-1. 基于初始 window 创建一个 window 代理。
+2. 基于初始 `window` 创建一个 `window` 代理。
 
 ```js
 private createProxyWindow() {
@@ -141,7 +141,7 @@ private createProxyWindow() {
   }
 ```
 
-1. 基于初始 document 创建一个 document 代理
+3. 基于初始 `document` 创建一个 `document` 代理
 
 ```js
 private createProxyDocument() {
@@ -348,31 +348,31 @@ flowchart TB
 
 ## 微前端改动
 
-由于 platform 和 app 间使用 shadowDOM 和 window 代理进行隔离了，所以有一些点需要注意：
+由于 Platform 和 App 间使用 shadowDOM 和 `window` 代理进行隔离了，所以有一些点需要注意：
 
-1. App 变成了一个完全单独的项目，可以独立开发，不依赖于主应用进行启动。App 内部不能直接访问主应用的 dom 结构等等。
+1. App 变成了一个完全单独的项目，可以独立开发，不依赖于主应用进行启动。App 内部不能直接访问主应用的 DOM 结构等等。
    - App 也由联邦模块的形式改为独立打包，通过 HTML 入口接入。
    - App 自身静态配置与国际化资源不再依赖主应用，而是 App 自己管理。
 2. App 不再需要通过组件库前缀进行样式隔离，因为已经通过 shadowDOM 进行隔离。
 3. 当 App 在主应用中时，应通过运行时提供的公共通信 API 进行主子应用间通信：
    - 参数共享：
-     - 持久化传参：通过 localStorage 进行存储。
-     - 非持久化传参：运行时提供 `setGlobalData` 和 `getGlobalData` 用于在原生全局 window 上读写共享数据。
+     - 持久化传参：通过 `localStorage` 进行存储。
+     - 非持久化传参：运行时提供 `setGlobalData` 和 `getGlobalData` 用于在原生全局 `window` 上读写共享数据。
    - 事件通信：
      - 运行时提供 `subscribeEvent` / `publishEvent` 方法用于主子应用间的事件通信，底层基于原生 `window` 的 `CustomEvent`。
 
 ::: tip
-- `publishEvent` / `subscribeEvent`：在 **nativeWindow** 上 `CustomEvent`，保证跨沙箱也能通
-- `setGlobalData` / `getGlobalData`：写在 nativeWindow 约定 key 上，非响应式共享
+- `publishEvent` / `subscribeEvent`：在 `nativeWindow` 上触发 `CustomEvent`，保证跨沙箱也能通信
+- `setGlobalData` / `getGlobalData`：写在 `nativeWindow` 约定 key 上，非响应式共享
   详见 [架构 Wiki · 跨沙箱通信与原生 Realm](/wiki/global-bridge)。
 :::
 
-1. App 在主应用中时，js 访问到的都是 window proxy 对象和 document proxy 对象。因此需要注意几点：
-   - window proxy:
-     - 已知问题：new MouseEvent() 中的 view 参数不能直接设置代理 window，因为 MouseEvent 不支持传入 proxy 对象。
-   - document proxy:
-     - document 的查询都是以 App 的根节点开始进行查询，而非主应用的根节点进行查询。
-     - document.body/head 也都是以 App 的根节点开始，构建的虚拟的 body/head 节点。
+4. App 在主应用中时，JS 访问到的都是 `window` proxy 对象和 `document` proxy 对象。因此需要注意几点：
+   - `window` proxy：
+     - 已知问题：`new MouseEvent()` 中的 `view` 参数不能直接设置代理 `window`，因为 `MouseEvent` 不支持传入 `Proxy` 对象。
+   - `document` proxy：
+     - `document` 的查询都是以 App 的根节点开始进行查询，而非主应用的根节点进行查询。
+     - `document.body` / `document.head` 也都是以 App 的根节点开始，构建的虚拟 `body` / `head` 节点。
 
 更多接入约定见 [API 参考](/runtime/)。
 

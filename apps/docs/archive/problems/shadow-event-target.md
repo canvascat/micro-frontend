@@ -1,6 +1,6 @@
-# shadowDOM 事件冒泡 e.target 错误问题
+# shadowDOM 事件冒泡 `e.target` 错误问题
 
-## shadow dom 冒泡到 document 时，event.target 会指向 shadow dom 的根节点，导致事件处理函数无法正确获取 target。
+## shadow DOM 冒泡到 `document` 时，`event.target` 会指向 shadow DOM 的根节点，导致事件处理函数无法正确获取 `target`。
 
 解决方案：
 
@@ -9,7 +9,7 @@
 - [https://developer.mozilla.org/en-US/docs/Web/API/Event/composed](https://developer.mozilla.org/en-US/docs/Web/API/Event/composed)
 - [https://developer.mozilla.org/en-US/docs/Web/API/Event/composedPath](https://developer.mozilla.org/en-US/docs/Web/API/Event/composedPath)
 
-事件对象上可以通过 composedPath 访问 shadowDOM 内部具体触发事件的节点。因此，可以覆写 event.target 对象，指向真正的事件触发节点。
+事件对象上可以通过 `composedPath` 访问 shadowDOM 内部具体触发事件的节点。因此，可以覆写 `event.target` 对象，指向真正的事件触发节点。
 
 ## 解决方法：
 

@@ -1,14 +1,14 @@
 # 内存泄露问题
 
 1. 强制刷新内存泄露
-   - 打开 devtool 时才会有这个问题。([https://github.com/umijs/qiankun/issues/1073](https://github.com/umijs/qiankun/issues/1073))
+   - 打开 devtool 时才会有这个问题（[https://github.com/umijs/qiankun/issues/1073](https://github.com/umijs/qiankun/issues/1073)）。
 2. 每次切换 widget 导致内存增加
-   - eval 执行时占用内存（[https://github.com/umijs/qiankun/issues/832](https://github.com/umijs/qiankun/issues/832)、[https://github.com/Tencent/wujie/issues/581](https://github.com/Tencent/wujie/issues/581)）
+   - `eval` 执行时占用内存（[https://github.com/umijs/qiankun/issues/832](https://github.com/umijs/qiankun/issues/832)、[https://github.com/Tencent/wujie/issues/581](https://github.com/Tencent/wujie/issues/581)）。
 
-chrome 内存的一些现象：
+Chrome 内存的一些现象：
 
-1. 采用 eval 执行，每次执行完成后，需要等一段时间，大概 30s~40s，它才会将内存增加的内存清除掉。
-2. eval 内存被清除后，比上一次多加了 20MB 左右的内存。如果手动在 eval 里将这个内存释放掉，那么每次内存清除后就没有这个 20MB 的内存了。
+1. 采用 `eval` 执行，每次执行完成后，需要等一段时间，大概 30s~40s，它才会将增加的内存清除掉。
+2. `eval` 内存被清除后，比上一次多加了 20MB 左右的内存。如果手动在 `eval` 里将这个内存释放掉，那么每次内存清除后就没有这个 20MB 的内存了。
    （下图初始状态为 30+ MB 内存。切换后内存增加了 20MB，为 50+MB。但是如果手动将内存清了，最后还是会回到 30MB）
 
 ![image2024-4-16_18-37-50.png](./attachments/image2024-4-16_18-37-50.png)
@@ -17,28 +17,28 @@ chrome 内存的一些现象：
 
 - 内存排查
   - 定位到三个点：
-    - history.pushState/replaceState
-    - head 样式节点
-    - proxyListener
-- zone.js
+    - `history.pushState` / `history.replaceState`
+    - `head` 样式节点
+    - `proxyListener`
+- `zone.js`
   - 引入后无效，还是会内存泄露
 - 代码变更
 
 ## 一些结论
 
-1. 使用 console.log 里面的内容不会被垃圾回收
-2. 间接使用eval会导致其作用域在全局, 而如果在非严格下使用eval, 会导致eval可以创建变量
+1. 使用 `console.log` 里面的内容不会被垃圾回收
+2. 间接使用 `eval` 会导致其作用域在全局，而如果在非严格模式下使用 `eval`，会导致 `eval` 可以创建变量
 
 ## 测试
 
 - 刷新问题
-  - 使用 eval 时，打开控制台刷新，内存累加
-  - 使用 new Function，部分情况下刷新内存累加，部分情况下可以清除。
-  - 使用 qiankun（script 加载） ，刷新时内存可以清除，不会累加。
+  - 使用 `eval` 时，打开控制台刷新，内存累加
+  - 使用 `new Function`，部分情况下刷新内存累加，部分情况下可以清除。
+  - 使用 qiankun（`script` 加载），刷新时内存可以清除，不会累加。
   - 多次刷新后，内存累加可能是因为浏览器 debug 的原因。浏览器会在开发环境下进行内存累加，当关闭 devtools 时刷新无此问题。
-- 切换 app 内存泄露问题
-  - 当前方案：切换 app 时，销毁之前的 app。即销毁之前的 sandbox，重新创建新的 sandbox，并且内存不会被释放，最终导致内存泄露。
-  - qiankun 方案：切换 app 时，不销毁之前的 app，只是 Inactive sandbox。下次切换回来时复用上一次的 sandbox。因此首次创建时内存一直保留，但后续创建时只需要极小的内存。但是 app 过多时也是会消耗大量内存。
+- 切换 App 内存泄露问题
+  - 当前方案：切换 App 时，销毁之前的 App。即销毁之前的 sandbox，重新创建新的 sandbox，并且内存不会被释放，最终导致内存泄露。
+  - qiankun 方案：切换 App 时，不销毁之前的 App，只是 inactive sandbox。下次切换回来时复用上一次的 sandbox。因此首次创建时内存一直保留，但后续创建时只需要极小的内存。但是 App 过多时也是会消耗大量内存。
 
 ## qiankun 测试
 

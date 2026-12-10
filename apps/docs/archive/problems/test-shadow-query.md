@@ -1,4 +1,4 @@
-# 测试使用 querySelector 无法获取 shadowDOM 内部元素
+# 测试使用 `querySelector` 无法获取 shadowDOM 内部元素
 
 以 puppeteer 为例，该库内部有许多关于 shadowDOM 的讨论，其中在 5.4.0 版本增加了 `aria` / `pierce` 前缀用于穿透 shadowDOM 进行选择。
 
