@@ -14,7 +14,16 @@
 
 这就导致一个问题：`B` `window` 上设置的值，会被 `C` "继承"。在 qiankun 中，`C` 会通过 `defineProperty` 设置 `B` `window` 上的该属性：
 
-![image2024-10-9_18-53-2.png](../attachments/image2024-10-9_18-53-2.png)
+```ts{6}
+addIntrinsics(
+  intrinsics: Record<string, PropertyDescriptor> | ((rawTarget: MembraneTarget) => Record<string, PropertyDescriptor>),
+): void {
+  const intrinsicsObj = typeof intrinsics === "function" ? intrinsics(this.target) : intrinsics;
+  keys(intrinsicsObj).forEach((key) => {
+    defineProperty(this.target, key, intrinsicsObj[key]);
+  });
+}
+```
 
 但是 `C` 中定义完该属性后，就没法再次通过 `defineProperty` 设置值了，导致 `can not redefine`。
 
@@ -24,6 +33,12 @@
 
 将 App `window` "拍平"，让他们都以同一个基准 `window` 来创建。qiankun 正好也提供了该方法：
 
-![image2024-10-9_18-59-57.png](../attachments/image2024-10-9_18-59-57.png)
+```ts{4}
+this.sandboxContainer = createSandboxContainer(this.name, () => shadowRoot, {
+  fetch: window.fetch,
+  nodeTransformer: defaultNodeTransformer,
+  globalContext: nativeWindow,
+});
+```
 
 `window` 拍平之后，就没有嵌套产生的各种问题了，并且 `window` 间都是相互独立的。

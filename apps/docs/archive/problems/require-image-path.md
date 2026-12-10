@@ -6,7 +6,21 @@
 
 ## 问题原因
 
-![image2024-3-27_11-53-56.png](../attachments/image2024-3-27_11-53-56.png)
+```js{12}
+(() => {
+  var e;
+  r.g.importScripts && (e = r.g.location + "");
+  var t = r.g.document;
+  if (!e && t && (t.currentScript && (e = t.currentScript.src), !e)) {
+    var n = t.getElementsByTagName("script");
+    n.length && (e = n[n.length - 1].src);
+  }
+  if (!e)
+    throw new Error("Automatic publicPath is not supported in this browser");
+  e = e.replace(/#.*$/, "").replace(/\?.*$/, "").replace(/\/[^\/]+$/, "/");
+  r.p = e + "../";
+})();
+```
 
 通过断点发现，webpack 中设置 `publicPath: 'auto'` 的时候，`publicPath` 的相对路径是根据 `script` 标签的路径来的。
 

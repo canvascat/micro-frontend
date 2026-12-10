@@ -68,7 +68,13 @@ flowchart TD
 
 1. 通过 `eval` 和 `with` 配合，可以让一段代码在特定环境下执行，如下：
 
-![image2024-3-8_10-23-9.png](./attachments/image2024-3-8_10-23-9.png)
+   ```js
+   (0, eval)(`(function(window){
+     with(window){
+       ${code};
+     };
+   }).call(window.proxyWindow, window.proxyWindow)`);
+   ```
 
 2. 基于初始 `window` 创建一个 `window` 代理。
 

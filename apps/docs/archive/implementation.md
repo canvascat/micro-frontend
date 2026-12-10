@@ -38,13 +38,28 @@ flowchart LR
 
 首先，我们需要实现当路由切换时，去加载对应的 App。比如切换 `/app1` 时，应该加载 `app1`，切换到 `/app2` 时，应该加载 `app2`。通过监听 `popstate` 事件比较容易办到：
 
-![image2024-7-16_11-40-19.png](./attachments/image2024-7-16_11-40-19.png)
+```js
+window.addEventListener("popstate", (event) => {
+  console.log(`location: ${document.location}, state: ${JSON.stringify(event.state)}`);
+});
+```
 
 当通过 `history` 进行路由跳转时，`popstate` 事件回调可以拿到当前页面最新的 URL，此时只需要根据 URL 的信息去匹配当前需要展示的 App 即可。
 
 这个监听与匹配的过程被封装成了 single-spa 库，它提供 `activeWhen` 配置让我们配置何时去加载 App，如下：
 
-![image2024-7-16_11-35-56.png](./attachments/image2024-7-16_11-35-56.png)
+```js
+singleSpa.registerApplication({
+  name: "app1",
+  app: () =>
+    Promise.resolve({
+      bootstrap: () => Promise.resolve(),
+      mount: () => Promise.resolve(),
+      unmount: () => Promise.resolve(),
+    }),
+  activeWhen: (location) => location.pathname.startsWith("/app1"),
+});
+```
 
 利用 single-spa，我们能很容易实现路由切换到 `/app1` 去执行加载 `app1` 的逻辑了。
 
@@ -105,7 +120,20 @@ flowchart LR
 
 通常来讲，一个 App 的入口是一个 `index.html` 文件，我们可以通过 `fetch` 方法将 App 的 HTML 请求回来，如：
 
-![image2024-7-16_12-14-37.png](./attachments/image2024-7-16_12-14-37.png)
+```html
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kernel</title>
+    <link href="css/1bd4f9446759a603fe23.css" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="app"></div>
+    <script defer="defer" src="js/1bd4f9446759a603fe23.js"></script>
+  </body>
+</html>
+```
 
 它包含一些静态资源，如 CSS、JS。要让这个 App 能够在 Platform 里渲染，最简单的方式是将 App 的整个 HTML 当做一个 DOM 节点，插入到 Platform 当中，让 CSS、JS 自动去加载执行。
 
@@ -140,7 +168,10 @@ App 入口为 HTML 文件时我们称之为 `html-entry`，`js-entry` 顾名思�
 
 1. 它需要外部定义一个挂载节点，供 JS 执行的时候将 UI 挂载到上面。比如 App 内部需要挂载到 `#root` 节点，那么 Platform 就得在外部去主动提供这么一个节点，如果没有提供就会渲染无效。这样就会导致 Platform 和 App 之间有一定的耦合。
 
-![image2024-7-16_15-52-18.png](./attachments/image2024-7-16_15-52-18.png)
+   ```tsx{1}
+   root = ReactDOM.createRoot(document.getElementById("root")!);
+   root.render(<App />);
+   ```
 
 2. `js-entry` 将所有内容都打包到一个 JS 文件当中，体积较大，加载性能没有 `html-entry` 好。
 
@@ -251,7 +282,24 @@ JS 的隔离业界最常见的有两种方案，一种是 `window` 代理，另�
 
 通过 `Proxy`，我们可以创建一个 `window` 代理对象。在这个对象中，每次设置值时会设置到一个新对象上，而非原始的 `window` 上。在获取值时，优先从新对象上获取。新对象上没有时，才从原始 `window` 对象上获取。这样，我们既能访问原始的 `window`，又不会去篡改 `window` 上的变量。如下：
 
-![image2024-7-17_12-4-15.png](./attachments/image2024-7-17_12-4-15.png)
+```js
+const appWindow = {};
+
+const proxyWindow = new Proxy(appWindow, {
+  get(target, key) {
+    console.log("触发 get");
+    return Reflect.get(target, key) ?? window[key];
+  },
+  set(target, key, value) {
+    console.log("触发 set");
+    Reflect.set(target, key, value);
+  },
+  has(target, key) {
+    console.log("触发 has", key);
+    return "key" in target;
+  },
+});
+```
 
 通过 `proxyWindow` 我们既可以访问 `window` 的变量，并且修改也不会覆盖 `window` 变量，而是会将值存储到 `appWindow` 上。
 
@@ -259,13 +307,28 @@ JS 的隔离业界最常见的有两种方案，一种是 `window` 代理，另�
 
 既然有了 `proxyWindow`，那么我们是否可以采用 CommonJS 的做法直接去执行 App 的 JS 代码呢？如下：
 
-![image2024-7-17_12-9-18.png](./attachments/image2024-7-17_12-9-18.png)
+```js
+function run(window) {
+  // 实际 app 的 js 代码
+  window.a = 1;
+}
+
+run(proxyWindow);
+```
 
 此时 `run` 函数内部访问的 `window` 都是指向的 `proxyWindow`。
 
 但是，我们在使用或者设置 `window` 上的变量时，很多时候并不会去使用 `window` 调用，比如：
 
-![image2024-7-17_22-42-10.png](./attachments/image2024-7-17_22-42-10.png)
+```js
+function run(window) {
+  console.log("window.a", window.a); // 1
+  a = 2;
+  console.log("window.a", window.a); // 1
+}
+
+run(proxyWindow);
+```
 
 此时 `a` 的地址指向的是原始 `window` 上的 `a`，而非 `proxyWindow`。最终 `a` 变量被设置到全局的 `window` 上去了，对全局 `window` 产生了污染。
 
@@ -288,13 +351,26 @@ with(data/props/computed) {
 
 同理，我们可以使用 `with(proxyWindow)` 的形式，让内部的 JS 在执行的时候，访问的变量来自于 `proxyWindow`。
 
-![image2024-7-17_22-42-30.png](./attachments/image2024-7-17_22-42-30.png)
+```js
+with (proxyWindow) {
+  console.log("proxyWindow.a", proxyWindow.a); // 1
+  a = 2;
+  console.log("proxyWindow.a", proxyWindow.a); // 2
+}
+```
 
 可以看到我们 `proxyWindow` 相当于是一个新的作用域，变量访问时，优先从 `proxyWindow` 上访问。
 
 通过这种方式，我们就能将所有对于 `window` 属性的访问和设置都限制在 `proxyWindow` 内部。只需要将 App 的 JS 代码都放到 `with(proxyWindow)` 内部即可不对全局产生影响。比如以下这段代码，在实际执行的时候，外面会包裹一层 `with()`：
 
-![image2024-7-17_22-47-18.png](./attachments/image2024-7-17_22-47-18.png)
+```html
+<script defer="defer">
+  ;(function(){with(this){const {window,self,globalThis,hasOwnProperty,eval,top,parent,document,Array,ArrayBuffer,Boolean,constructor,DataView,Date,decodeURI,decodeURIComponent,...} = this;
+    console.log('Hello from Vite!', document.currentScript)
+  }}).bind(window.__compartment_globalThis__0__)();
+  ;(function(){var s=document.currentScript;if(s){s.remove();}})()
+</script>
+```
 
 这段代码里有一个细节需要注意：很多变量都被提前定义出来了，为什么需要这么做呢？
 
@@ -436,7 +512,29 @@ get: (target, propKey, receiver) => {
 
 如：
 
-![image2024-7-17_23-43-9.png](./attachments/image2024-7-17_23-43-9.png)
+```ts
+const proxyDocument = new Proxy(document, {
+  /**
+   * Read and write must be paired, otherwise the write operation will leak to the global
+   */
+  set: (target, propKey, value) => {
+    switch (propKey) {
+      case "createElement": {
+        modificationFns.createElement = value;
+        break;
+      }
+      case "querySelector": {
+        modificationFns.querySelector = value;
+        break;
+      }
+      default:
+        target[propKey as keyof Document] = value;
+        break;
+    }
+    return true;
+  },
+});
+```
 
 通过上面的劫持，基本上可以保证添加的 DOM 节点都被约束在 shadowDOM 内部。但是 `document` 的劫持并不是完美的，比如 `document.scripts`、`document.documentElement` 等只读或全局属性在不同业务场景下往往没有统一的标准取值，需要根据框架与运行环境谨慎适配。
 
@@ -473,9 +571,24 @@ webpack 的处理逻辑是，如果 JS 在 `script[src]` 中执行，那么它�
 
 微前端提供了一对 API：`publishEvent` 和 `subscribeEvent` 用于 App 与 Platform 间的通信，其实现也非常的简单：
 
-![image2024-7-18_0-52-57.png](./attachments/image2024-7-18_0-52-57.png)
+```ts
+export const nativeWindow = Function("return window")() as Window;
+export const nativeDocument = nativeWindow.document;
+export const nativeLocation = nativeWindow.location;
+```
 
-![image2024-7-18_0-52-0.png](./attachments/image2024-7-18_0-52-0.png)
+```ts
+// 全局事件监听
+export const subscribeEvent = <T>(topic: string, handler: EventHandler<T>) => {
+  const eventListener = (e: CustomEvent) => handler(e.detail);
+  nativeWindow.addEventListener(topic, eventListener);
+  return () => nativeWindow.removeEventListener(topic, eventListener);
+};
+
+export const publishEvent = <T>(topic: string, event?: T) => {
+  nativeWindow.dispatchEvent(new CustomEvent(topic, { detail: event }));
+};
+```
 
 通过全局 `window.addEventListener` 和 `dispatchEvent` 进行通信。
 
@@ -483,7 +596,19 @@ webpack 的处理逻辑是，如果 JS 在 `script[src]` 中执行，那么它�
 
 另外一对 API 是 `setGlobalData` / `getGlobalData`，用于 App 和 Platform 间的数据共享，不过不是响应式的。它的实现本质上是都往全局 `window` 的某一个固定变量中写入和读取值。
 
-![image2024-7-18_0-55-16.png](./attachments/image2024-7-18_0-55-16.png)
+```ts
+// 全局数据共享
+export const setGlobalData = (key: string, value: any) => {
+  const globalData: Record<string, any> = nativeWindow[globalDataKey as any] ?? {};
+  globalData[key] = value;
+  nativeWindow[globalDataKey] = globalData;
+};
+
+export const getGlobalData = (key: string) => {
+  const globalData: Record<string, any> = nativeWindow[globalDataKey] ?? {};
+  return globalData[key];
+};
+```
 
 ## 调试
 
@@ -508,7 +633,22 @@ App：[http://localhost:3000](http://localhost:3000)
 
 前面我们将 `script` `src` 的文件改造成了 `script` inline 形式。而内联的 `script` 脚本是不会在 Chrome Sources 中显示，这就导致无法对 `script` 进行断点调试。同时，sourcemap 文件也会丢失。因此，我们在 `script` 代码处理的时候需要添加 source 相关信息：
 
-![image2024-7-18_1-13-14.png](./attachments/image2024-7-18_1-13-14.png)
+```ts
+makeEvaluateFactory(source: string, sourceURL?: string): string {
+  const sourceMapURL = sourceURL
+    ? `//# sourceURL=${sourceURL}\n//# sourceMappingURL=${sourceURL}.map\n`
+    : "";
+
+  const globalObjectOptimizer = this.constantIntrinsicNames.length
+    ? `const {${this.constantIntrinsicNames.join(",")}} = this;`
+    : "";
+
+  // 执行完成后移除 script
+  const removeScriptNode = `\n;(function(){var s=document.currentScript;if(s){s.remove();}})()`;
+
+  return `;(function(){with(this){${globalObjectOptimizer}${source}\n${sourceMapURL}}}).bind(window.${this.id})();${removeScriptNode}`;
+}
+```
 
 `sourceURL` 可以让浏览器知道当前脚本对应的文件路径，而 `sourceMappingURL` 则是源码的映射关系。
 

@@ -10,4 +10,17 @@
 
 解决方案：将 `MutationObserver.prototype.observe` 进行重写，判断监听的元素是否是 `proxyDocument`。如果是的话，将其代理到 `nativeDocument`。
 
-![image2024-4-11_18-8-21.png](../attachments/image2024-4-11_18-8-21.png)
+```ts
+const nativeMutationObserverObserveFn = MutationObserver.prototype.observe;
+
+const observe = function observe(
+  this: MutationObserver,
+  target: Node | typeof Proxy,
+  options: MutationObserverInit,
+) {
+  const realTarget = isProxyDocument(target) ? globalEnv.rawDocument : target;
+  return nativeMutationObserverObserveFn.call(this, realTarget, options);
+};
+
+MutationObserver.prototype.observe = observe;
+```

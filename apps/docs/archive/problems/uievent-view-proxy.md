@@ -2,7 +2,14 @@
 
 ## 问题
 
-![image2024-3-1_14-12-56.png](../attachments/image2024-3-1_14-12-56.png)
+```js
+const elem = document.createElement("a");
+const event = new MouseEvent("click", {
+  bubbles: true,
+  cancelable: true,
+  view: document.defaultView,
+});
+```
 
 ```
 TypeError: Failed to construct 'MouseEvent': Failed to read the 'view' property from 'UIEventInit': Failed to convert value to 'Window'.
