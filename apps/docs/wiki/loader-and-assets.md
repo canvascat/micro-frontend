@@ -12,7 +12,7 @@ flowchart LR
   DomTree --> Styles["提取 style 标签"]
   DomTree --> Links["提取 link 标签"]
   DomTree --> Scripts["提取 script 标签"]
-  DomTree -->|"移除 body 内 SCRIPT 后克隆"| AppRoot["appRoot (<app-html>/<app-head>/<app-body>)"]
+  DomTree -->|"移除 body 内 SCRIPT 后克隆"| AppRoot["appRoot (app-html / app-head / app-body)"]
   Styles -->|"resolveCssRelativePath(base=absoluteUrl)"| StyleAssets["Asset[]"]
   Links -->|"fetchText + resolveCssRelativePath(base=href)"| LinkAssets["Asset[]"]
   Scripts -->|"内联 code / 外链 fetchText"| ScriptAssets["Asset[]"]

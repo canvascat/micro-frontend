@@ -10,7 +10,7 @@ flowchart TB
   Sub["子应用 (Subapp)"] -->|"defineMicroAppLifecycle"| Orch
   Orch -->|"路由激活与状态机"| SingleSpa["single-spa v6"]
   Orch -->|"加载入口 HTML"| Loader["加载层: html-loader & fetch-text"]
-  Orch -->|"创建隔离容器"| Shadow["Shadow DOM (<shadow-root> / <app-html>)"]
+  Orch -->|"创建隔离容器"| Shadow["Shadow DOM (shadow-root / app-html)"]
   Orch -->|"createSandboxContainer"| SandboxCore["沙箱内核: Sandbox -> Compartment -> Membrane"]
   SandboxCore -->|"patchAtBootstrapping / patchAtMounting"| Patchers["补丁层: ProxyDocument / 原型补丁 / Window 补丁"]
   Patchers -->|"动态 script / link 转译"| Transpiler["资源转译层: assets-transpiler & deferred-queue"]
