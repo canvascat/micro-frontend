@@ -229,3 +229,103 @@ test("removeChild 对非容器子节点保持返回 undefined", async () => {
 
   free();
 });
+
+test("window 监听补丁 free 时移除未手动解绑的普通与 capture 监听器", async () => {
+  vi.resetModules();
+  const { default: patchWindowListener } =
+    await import("../src/sandbox/patchers/window/window-listener.ts");
+  const proxyWindow = {} as WindowProxy;
+  const free = patchWindowListener(proxyWindow);
+  const bubbleListener = vi.fn();
+  const captureListener = vi.fn();
+
+  proxyWindow.addEventListener("p0.window.cleanup", bubbleListener);
+  proxyWindow.addEventListener("p0.window.cleanup", captureListener, { capture: true });
+
+  free();
+  free();
+
+  window.dispatchEvent(new Event("p0.window.cleanup"));
+  expect(bubbleListener).not.toHaveBeenCalled();
+  expect(captureListener).not.toHaveBeenCalled();
+});
+
+test("rewriteShadowDomEventTarget 对多监听器安全且结束后恢复原始 event.target", async () => {
+  vi.resetModules();
+  const { rewriteShadowDomEventTarget } =
+    await import("../src/sandbox/patchers/window/window-listener.ts");
+  const host = document.createElement("div");
+  const shadow = host.attachShadow({ mode: "open" });
+  const inner = document.createElement("button");
+  shadow.appendChild(inner);
+  document.body.appendChild(host);
+
+  const seenTargets: Array<EventTarget | null> = [];
+  const wrappedA = rewriteShadowDomEventTarget((event) => {
+    seenTargets.push(event.target);
+  });
+  const wrappedB = rewriteShadowDomEventTarget((event) => {
+    seenTargets.push(event.target);
+  });
+  const hostListener = vi.fn((event: Event) => {
+    seenTargets.push(event.target);
+  });
+
+  window.addEventListener("p0.shadow.click", wrappedA);
+  window.addEventListener("p0.shadow.click", wrappedB);
+  window.addEventListener("p0.shadow.click", hostListener);
+
+  try {
+    // 模拟浏览器在 Shadow DOM 边界将 event.target 重定向到宿主元素的行为
+    const event = new Event("p0.shadow.click", { bubbles: false, composed: true });
+    Object.defineProperty(event, "target", {
+      value: host,
+      configurable: true,
+      writable: false,
+    });
+    Object.defineProperty(event, "composedPath", {
+      value: () => [inner, shadow, host, document.body, document, window],
+      configurable: true,
+    });
+    window.dispatchEvent(event);
+    expect(seenTargets).toEqual([inner, inner, host]);
+  } finally {
+    window.removeEventListener("p0.shadow.click", wrappedA);
+    window.removeEventListener("p0.shadow.click", wrappedB);
+    window.removeEventListener("p0.shadow.click", hostListener);
+    host.remove();
+  }
+});
+
+test("proxyDocument 不污染宿主 document 的事件方法且 free 时自动清理监听器", async () => {
+  vi.resetModules();
+  const initialAddDescriptor = Object.getOwnPropertyDescriptor(document, "addEventListener");
+  const initialRemoveDescriptor = Object.getOwnPropertyDescriptor(document, "removeEventListener");
+  const { container, proxyWindow, sandbox } = createProxyDocumentHarness();
+  const { patchProxyDocument } = await import("../src/sandbox/patchers/document/proxy-document.ts");
+
+  const free = patchProxyDocument(sandbox, () => container);
+  const proxyDocument = proxyWindow.document;
+
+  expect(Object.getOwnPropertyDescriptor(document, "addEventListener")).toEqual(
+    initialAddDescriptor,
+  );
+  expect(Object.getOwnPropertyDescriptor(document, "removeEventListener")).toEqual(
+    initialRemoveDescriptor,
+  );
+
+  const customAdd = vi.fn();
+  const docListener = vi.fn();
+  proxyDocument.addEventListener("p0.doc.cleanup", docListener);
+  proxyDocument.addEventListener("p0.doc.cleanup", docListener, { capture: true });
+  (proxyDocument as { addEventListener: unknown }).addEventListener = customAdd;
+
+  expect(Object.getOwnPropertyDescriptor(document, "addEventListener")).toEqual(
+    initialAddDescriptor,
+  );
+
+  free();
+  document.dispatchEvent(new Event("p0.doc.cleanup"));
+  expect(docListener).not.toHaveBeenCalled();
+  expect(customAdd).not.toHaveBeenCalled();
+});

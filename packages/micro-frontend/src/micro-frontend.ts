@@ -48,6 +48,7 @@ export class MicroFrontend {
         bootstrap: () => Promise.resolve(),
         mount: () => Promise.resolve(microApp.mount(this.getAppContainer())),
         unmount: () => Promise.resolve(microApp.unmount()),
+        unload: () => Promise.resolve(microApp.unload()),
       };
     } catch (error) {
       appConfig.error?.(error);

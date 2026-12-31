@@ -108,4 +108,9 @@ export class Sandbox extends Compartment {
 
     this.membrane.lock();
   }
+
+  override dispose() {
+    super.dispose();
+    this.membrane.dispose();
+  }
 }

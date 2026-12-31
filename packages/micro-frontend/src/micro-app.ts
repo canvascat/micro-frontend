@@ -33,43 +33,44 @@ export class MicroApp {
     this.shadowRootContainer = this.createShadowRoot();
   }
 
-  load = () => {
-    return loadHtml(this.url).then((assets) => {
-      const { styles, links, scripts, appRoot } = assets;
+  load = async () => {
+    const assets = await loadHtml(this.url);
+    const { styles, links, styleAssets, scripts, appRoot } = assets;
 
-      if (!appRoot) {
-        throw new Error("App is not found");
-      }
+    if (!appRoot) {
+      throw new Error("App is not found");
+    }
 
-      // 添加 style
-      const head = appRoot.querySelector(appHeadTagName);
-      const body = appRoot.querySelector(appBodyTagName);
-      if (!head || !body) {
-        throw new Error("App head or body tag is not exist");
-      }
+    // 添加 style
+    const head = appRoot.querySelector(appHeadTagName);
+    const body = appRoot.querySelector(appBodyTagName);
+    if (!head || !body) {
+      throw new Error("App head or body tag is not exist");
+    }
 
-      [...styles, ...links].forEach((style: Asset) =>
-        this.createStyle(head, style.code, style.attributes),
-      );
+    (styleAssets ?? [...styles, ...links]).forEach((style: Asset) =>
+      this.createStyle(head, style.code, style.attributes),
+    );
 
-      const shadowRoot = this.shadowRootContainer.shadowRoot as unknown as HTMLElement;
-      shadowRoot.appendChild(appRoot);
+    const shadowRoot = this.shadowRootContainer.shadowRoot as unknown as HTMLElement;
+    shadowRoot.appendChild(appRoot);
 
-      // 实例化沙箱
-      const defaultNodeTransformer = (node: any, opts: any) => {
-        return transpileAssets(node, this.url, { ...opts, moduleResolver: defaultModuleResolver });
-      };
-      this.sandboxContainer = createSandboxContainer(this.name, () => shadowRoot, {
-        fetch: window.fetch,
-        nodeTransformer: defaultNodeTransformer,
-        globalContext: nativeWindow,
-      });
-      const sandbox = this.sandboxContainer.instance;
-      this.patchSandbox(sandbox);
-      void this.sandboxContainer.mount(shadowRoot);
+    // 实例化沙箱
+    const defaultNodeTransformer = (node: any, opts: any) => {
+      return transpileAssets(node, this.url, { ...opts, moduleResolver: defaultModuleResolver });
+    };
+    this.sandboxContainer = createSandboxContainer(this.name, () => shadowRoot, {
+      fetch: window.fetch,
+      nodeTransformer: defaultNodeTransformer,
+      globalContext: nativeWindow,
+    });
+    const sandbox = this.sandboxContainer.instance;
+    this.patchSandbox(sandbox);
+    await this.sandboxContainer.mount(shadowRoot);
 
-      // 执行 js
-      scripts.map((script) => {
+    // 执行 js
+    try {
+      scripts.forEach((script) => {
         const scriptNode = document.createElement("script");
         const codeFactory = sandbox.makeEvaluateFactory(script.code, script.url);
         scriptNode.textContent = codeFactory;
@@ -79,7 +80,10 @@ export class MicroApp {
         }
         nativeDocument.body.appendChild(scriptNode);
       });
-    });
+    } catch (error) {
+      await this.unload();
+      throw error;
+    }
   };
 
   async mount(container: HTMLElement): Promise<void> {
@@ -99,6 +103,19 @@ export class MicroApp {
         this.shadowRootContainer.remove();
       }
     }
+  }
+
+  async unload(): Promise<void> {
+    if (this.sandboxContainer) {
+      try {
+        await this.sandboxContainer.unload();
+      } finally {
+        this.shadowRootContainer.remove();
+      }
+      return;
+    }
+
+    this.shadowRootContainer.remove();
   }
 
   private patchSandbox(sandbox: Sandbox) {
@@ -131,7 +148,7 @@ export class MicroApp {
         styleNode.setAttribute(attribute.name, attribute.value);
       }
     }
-    styleNode.innerHTML = styleCode;
+    styleNode.textContent = styleCode;
     head.appendChild(styleNode);
   };
 

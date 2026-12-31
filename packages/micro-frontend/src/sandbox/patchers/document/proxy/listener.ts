@@ -10,39 +10,39 @@ const rawRemoveEventListener = Reflect.get(
   "removeEventListener",
 ) as typeof nativeDocument.removeEventListener;
 
-export function patchDocumentListener(proxyDocument: Document) {
+export interface DocumentListenerOverrides {
+  addEventListener?: typeof nativeDocument.addEventListener;
+  removeEventListener?: typeof nativeDocument.removeEventListener;
+  setAddEventListener?: (value: typeof nativeDocument.addEventListener) => void;
+  setRemoveEventListener?: (value: typeof nativeDocument.removeEventListener) => void;
+}
+
+const isCaptureOption = (options?: boolean | EventListenerOptions): boolean =>
+  typeof options === "boolean" ? options : Boolean(options?.capture);
+
+export function patchDocumentListener(overrides: DocumentListenerOverrides) {
   const {
     createMicroAddEventListener: createDocumentAddEventListener,
     createMicroRemoveEventListener: createDocumentRemoveEventListener,
     clearMicroListener: clearDocumentListener,
   } = useMicroListener(nativeDocument);
 
-  let addEventListener = createDocumentAddEventListener(rawAddEventListener);
-  Object.defineProperty(proxyDocument, "addEventListener", {
-    get() {
-      return addEventListener;
-    },
-    set(value) {
-      addEventListener = createDocumentAddEventListener(value);
-    },
-    configurable: true,
-    enumerable: false,
-  });
+  overrides.addEventListener = createDocumentAddEventListener(rawAddEventListener);
+  overrides.setAddEventListener = (value) => {
+    overrides.addEventListener = createDocumentAddEventListener(value);
+  };
 
-  let removeEventListener = createDocumentRemoveEventListener(rawRemoveEventListener);
-  Object.defineProperty(proxyDocument, "removeEventListener", {
-    get() {
-      return removeEventListener;
-    },
-    set(value) {
-      removeEventListener = createDocumentRemoveEventListener(value);
-    },
-    configurable: true,
-    enumerable: false,
-  });
+  overrides.removeEventListener = createDocumentRemoveEventListener(rawRemoveEventListener);
+  overrides.setRemoveEventListener = (value) => {
+    overrides.removeEventListener = createDocumentRemoveEventListener(value);
+  };
 
   return function free() {
     clearDocumentListener();
+    delete overrides.addEventListener;
+    delete overrides.removeEventListener;
+    delete overrides.setAddEventListener;
+    delete overrides.setRemoveEventListener;
   };
 }
 
@@ -83,9 +83,10 @@ export const useMicroListener = (context: Document = nativeDocument) => {
         listener: EventListenerOrEventListenerObject,
         options?: boolean | EventListenerOptions,
       ) => {
+        const capture = isCaptureOption(options);
         const listenerSet = listenerMap.get(type);
         for (const item of listenerSet || []) {
-          if (item.originalListener === listener) {
+          if (item.originalListener === listener && isCaptureOption(item.options) === capture) {
             target.call(context, type, item.listener, options);
             listenerSet?.delete(item);
             break;

@@ -143,3 +143,68 @@ test("相对路径入口会相对当前页面解析，避免 Invalid base URL", 
   expect(result.links[0].url).toBe(cssUrl);
   expect(result.scripts[0].url).toBe(jsUrl);
 });
+
+test("忽略 icon、preload、manifest 等非 stylesheet 的 link 标签", async () => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = getRequestUrl(input);
+    if (url === "https://child.test/app/index.html") {
+      return new Response(`
+        <html><head>
+          <link rel="icon" href="./favicon.ico">
+          <link rel="preload" as="script" href="./prefetch.js">
+          <link rel="manifest" href="./manifest.json">
+          <link rel="stylesheet" href="./app.css">
+        </head><body></body></html>
+      `);
+    }
+    if (url === "https://child.test/app/app.css") {
+      return new Response(".ok{}");
+    }
+    return new Response("不应请求非样式表", { status: 404 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = await loadHtml("https://child.test/app/index.html");
+  const requestedUrls = fetchMock.mock.calls.map(([input]) => getRequestUrl(input));
+  expect(requestedUrls).toEqual([
+    "https://child.test/app/index.html",
+    "https://child.test/app/app.css",
+  ]);
+  expect(result.links).toHaveLength(1);
+  expect(result.links[0].url).toBe("https://child.test/app/app.css");
+  expect(result.styleAssets).toHaveLength(1);
+});
+
+test("混合内联 style 与外链 stylesheet 时 styleAssets 保持 HTML 原始顺序", async () => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = getRequestUrl(input);
+    if (url === "https://child.test/app/index.html") {
+      return new Response(`
+        <html><head>
+          <style>.first{color:red}</style>
+          <link rel="stylesheet" href="./second.css">
+          <style>.third{color:blue}</style>
+          <link rel="STYLESHEET" href="./fourth.css">
+        </head><body></body></html>
+      `);
+    }
+    if (url === "https://child.test/app/second.css") {
+      return new Response(".second{color:green}");
+    }
+    if (url === "https://child.test/app/fourth.css") {
+      return new Response(".fourth{color:black}");
+    }
+    return new Response("不存在", { status: 404 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = await loadHtml("https://child.test/app/index.html");
+  expect(result.styleAssets.map((asset) => asset.code.trim())).toEqual([
+    ".first{color:red}",
+    ".second{color:green}",
+    ".third{color:blue}",
+    ".fourth{color:black}",
+  ]);
+  expect(result.styles).toHaveLength(2);
+  expect(result.links).toHaveLength(2);
+});
