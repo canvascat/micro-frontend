@@ -3,7 +3,7 @@ import type { noop } from "es-toolkit";
 import { nativeDocument, nativeWindow } from "../../global";
 import { rebindTarget2Fn } from "../../core/membrane/util";
 import type { Sandbox } from "../../core/sandbox";
-import { patchDocumentListener } from "./proxy/listener";
+import { patchDocumentListener, type DocumentListenerOverrides } from "./proxy/listener";
 import {
   getContainerBodyElement,
   getContainerHeadElement,
@@ -47,6 +47,7 @@ Object.defineProperty(nativeWindow, "__currentLockingSandbox__", {
 export const sandboxConfigWeakMap = new WeakMap<Sandbox, SandboxConfig>();
 
 const elementAttachSandboxAndConfigMap = new WeakMap<HTMLElement, SandboxAndSandboxConfig>();
+const documentListenerOverridesMap = new WeakMap<Document, DocumentListenerOverrides>();
 
 const getSandboxConfig = (element: HTMLElement) => elementAttachSandboxAndConfigMap.get(element);
 
@@ -81,7 +82,7 @@ export function patchProxyDocument(
 
     if (!containerBodyElement) {
       throw new SandboxError(
-        `${sandbox.name} head element not existed while accessing document.head!`,
+        `${sandbox.name} body element not existed while accessing document.body!`,
       );
     }
 
@@ -96,12 +97,29 @@ export function patchProxyDocument(
   let proxyDocument = proxyWindow.document;
 
   if (!(proxyWindow as any).__isProxyDocument) {
+    const listenerOverrides: DocumentListenerOverrides = {};
     proxyDocument = new Proxy(document, {
       /**
        * Read and write must be paired, otherwise the write operation will leak to the global
        */
       set: (target, propKey, value) => {
         switch (propKey) {
+          case "addEventListener": {
+            if (listenerOverrides.setAddEventListener) {
+              listenerOverrides.setAddEventListener(value);
+            } else {
+              listenerOverrides.addEventListener = value;
+            }
+            break;
+          }
+          case "removeEventListener": {
+            if (listenerOverrides.setRemoveEventListener) {
+              listenerOverrides.setRemoveEventListener(value);
+            } else {
+              listenerOverrides.removeEventListener = value;
+            }
+            break;
+          }
           case "createElement": {
             modificationFns.createElement = value;
             break;
@@ -118,6 +136,12 @@ export function patchProxyDocument(
         return true;
       },
       get: (target, propKey, receiver) => {
+        if (propKey === "addEventListener" && listenerOverrides.addEventListener) {
+          return listenerOverrides.addEventListener;
+        }
+        if (propKey === "removeEventListener" && listenerOverrides.removeEventListener) {
+          return listenerOverrides.removeEventListener;
+        }
         if (propKey === "defaultView") return proxyWindow ?? nativeWindow;
         if (propKey === "documentURI" || propKey === "URL") return proxyWindow.location?.href;
 
@@ -249,16 +273,26 @@ export function patchProxyDocument(
       },
     });
 
+    documentListenerOverridesMap.set(proxyDocument, listenerOverrides);
     sandbox.addIntrinsics({
       document: { value: proxyDocument, writable: false, enumerable: true, configurable: true },
       __isProxyDocument: { value: true, writable: false, enumerable: true, configurable: true },
     });
   }
 
-  const unpatchRootContainer = patchRootContainer(container, sandbox);
-  const unpatchDocumentListener = patchDocumentListener(proxyDocument);
+  let listenerOverrides = documentListenerOverridesMap.get(proxyDocument);
+  if (!listenerOverrides) {
+    listenerOverrides = {};
+    documentListenerOverridesMap.set(proxyDocument, listenerOverrides);
+  }
 
+  const unpatchRootContainer = patchRootContainer(container, sandbox);
+  const unpatchDocumentListener = patchDocumentListener(listenerOverrides);
+
+  let cleaned = false;
   return () => {
+    if (cleaned) return;
+    cleaned = true;
     unpatchRootContainer();
     unpatchDocumentListener();
     unpatch();

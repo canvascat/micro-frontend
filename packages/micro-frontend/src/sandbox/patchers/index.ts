@@ -6,14 +6,11 @@ import type { Free } from "./type";
 import patchWindowListener from "./window/window-listener";
 
 export function patchAtBootstrapping(
-  appName: string,
-  getContainer: () => HTMLElement,
-  opts: Pick<SandboxAndSandboxConfig, "sandbox" | "fetch" | "nodeTransformer">,
+  _appName: string,
+  _getContainer: () => HTMLElement,
+  _opts: Pick<SandboxAndSandboxConfig, "sandbox" | "fetch" | "nodeTransformer">,
 ): Free[] {
-  const patchersInSandbox = [
-    () => patchDocument(appName, getContainer, { mounting: true, ...opts }),
-  ];
-  return patchersInSandbox.map((patch) => patch());
+  return [];
 }
 
 export function patchAtMounting(

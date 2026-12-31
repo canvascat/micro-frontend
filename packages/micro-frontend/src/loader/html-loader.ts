@@ -16,31 +16,61 @@ const wrapElement = (str: string, tag = "div") => {
   return node;
 };
 
-const loadStyles = (styles: HTMLStyleElement[], baseUrl: string): Promise<Asset[]> => {
+const isStylesheetLink = (link: HTMLLinkElement): boolean =>
+  link.getAttribute("rel")?.trim().toLowerCase() === "stylesheet" &&
+  Boolean(link.getAttribute("href"));
+
+const loadStyleAssets = async (
+  nodes: Array<HTMLStyleElement | HTMLLinkElement>,
+  baseUrl: string,
+): Promise<{ styles: Asset[]; links: Asset[]; styleAssets: Asset[] }> => {
   const locationHref = nativeLocation.href;
+  const tasks: Array<Promise<{ kind: "style" | "link"; asset: Asset } | null>> = nodes.map(
+    (node) => {
+      if (node.tagName === "STYLE") {
+        const style = node as HTMLStyleElement;
+        const cssText = style.textContent ?? style.innerText ?? "";
+        return Promise.resolve({
+          kind: "style" as const,
+          asset: {
+            code: resolveCssRelativePath(cssText, baseUrl, locationHref),
+            attributes: style.attributes,
+          },
+        });
+      }
 
-  return Promise.resolve(
-    styles.map((style) => ({
-      code: resolveCssRelativePath(style.innerText, baseUrl, locationHref),
-      attributes: style.attributes,
-    })),
-  );
-};
+      const link = node as HTMLLinkElement;
+      if (!isStylesheetLink(link)) {
+        return Promise.resolve(null);
+      }
 
-const loadLinks = (links: HTMLLinkElement[], baseUrl: string): Promise<Asset[]> => {
-  const locationHref = nativeLocation.href;
-
-  return Promise.all(
-    links
-      .filter((link) => link.getAttribute("href"))
-      .map((link) => {
-        const href = new URL(link.getAttribute("href")!, baseUrl).href;
-        return fetchText(href, "样式表").then((code) => ({
+      const href = new URL(link.getAttribute("href")!, baseUrl).href;
+      return fetchText(href, "样式表").then((code) => ({
+        kind: "link" as const,
+        asset: {
           code: resolveCssRelativePath(code, href, locationHref),
           url: href,
-        }));
-      }),
+        },
+      }));
+    },
   );
+
+  const settled = await Promise.all(tasks);
+  const styles: Asset[] = [];
+  const links: Asset[] = [];
+  const styleAssets: Asset[] = [];
+
+  for (const item of settled) {
+    if (!item) continue;
+    styleAssets.push(item.asset);
+    if (item.kind === "style") {
+      styles.push(item.asset);
+    } else {
+      links.push(item.asset);
+    }
+  }
+
+  return { styles, links, styleAssets };
 };
 
 const loadScripts = (scripts: HTMLScriptElement[], baseUrl: string): Promise<Asset[]> => {
@@ -95,22 +125,21 @@ export const loadHtml = async (url: string) => {
     }
 
     const root = wrapElement(htmlStr, "html");
-    const styles = Array.from(root.querySelectorAll<HTMLStyleElement>("style"));
-    const links = Array.from(root.querySelectorAll<HTMLLinkElement>("link"));
+    const styleNodes = Array.from(
+      root.querySelectorAll<HTMLStyleElement | HTMLLinkElement>("style, link"),
+    );
     const scripts = Array.from(root.querySelectorAll<HTMLScriptElement>("script"));
 
     return Promise.all([
-      loadStyles(styles, absoluteUrl),
-      loadLinks(links, absoluteUrl),
+      loadStyleAssets(styleNodes, absoluteUrl),
       loadScripts(scripts, absoluteUrl),
-    ]).then((assets) => {
-      const [styles, links, scripts] = assets;
-
+    ]).then(([{ styles, links, styleAssets }, loadedScripts]) => {
       return {
         appRoot: createAppRoot(root),
         styles,
         links,
-        scripts,
+        styleAssets,
+        scripts: loadedScripts,
       };
     });
   });

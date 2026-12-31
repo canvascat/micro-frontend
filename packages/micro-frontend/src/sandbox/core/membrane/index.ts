@@ -43,6 +43,7 @@ export class Membrane {
   private locking = false;
 
   private readonly realmContextHandler: ProxyHandler<MembraneTarget>;
+  private readonly revokeRealmContext: () => void;
   realmContext: WindowProxy;
 
   modifications = new Set<PropertyKey>();
@@ -117,7 +118,7 @@ export class Membrane {
           return membraneTarget[p];
         }
 
-        if (p === "string" && whitelistVars.indexOf(p) !== -1) {
+        if (typeof p === "string" && whitelistVars.indexOf(p) !== -1) {
           return incubatorContext[p as never];
         }
 
@@ -219,7 +220,9 @@ export class Membrane {
         return Reflect.getPrototypeOf(incubatorContext);
       },
     };
-    this.realmContext = new Proxy(target, this.realmContextHandler) as unknown as WindowProxy;
+    const { proxy, revoke } = Proxy.revocable(target, this.realmContextHandler);
+    this.realmContext = proxy as unknown as WindowProxy;
+    this.revokeRealmContext = revoke;
   }
 
   addIntrinsics(
@@ -242,9 +245,7 @@ export class Membrane {
   }
 
   dispose() {
-    Proxy.revocable(
-      this.realmContext,
-      this.realmContextHandler as unknown as ProxyHandler<WindowProxy>,
-    );
+    this.lock();
+    this.revokeRealmContext();
   }
 }

@@ -9,6 +9,7 @@ const singleSpaMock = vi.hoisted(() => {
       bootstrap: () => Promise<void>;
       mount: () => void | Promise<void>;
       unmount: () => void | Promise<void>;
+      unload: () => void | Promise<void>;
     }>;
   }> = [];
   return {
@@ -26,6 +27,7 @@ const microAppMock = vi.hoisted(() => ({
   load: vi.fn(async () => undefined),
   mount: vi.fn(async () => undefined),
   unmount: vi.fn(async () => undefined),
+  unload: vi.fn(async () => undefined),
 }));
 
 vi.mock("single-spa", () => singleSpaMock);
@@ -34,6 +36,7 @@ vi.mock("../src/micro-app.ts", () => ({
     load = microAppMock.load;
     mount = microAppMock.mount;
     unmount = microAppMock.unmount;
+    unload = microAppMock.unload;
   },
 }));
 
@@ -89,4 +92,12 @@ test("挂载时找不到容器会报告选择器", async () => {
   runtime.registerApp(config);
   const lifeCycles = await singleSpaMock.applications[0].app();
   expect(() => lifeCycles.mount()).toThrow("未找到子应用容器: #missing");
+});
+
+test("single-spa 生命周期暴露 unload 并转发到 microApp.unload", async () => {
+  const runtime = new MicroFrontend("#container");
+  runtime.registerApp(config);
+  const lifeCycles = await singleSpaMock.applications[0].app();
+  await lifeCycles.unload();
+  expect(microAppMock.unload).toHaveBeenCalledOnce();
 });

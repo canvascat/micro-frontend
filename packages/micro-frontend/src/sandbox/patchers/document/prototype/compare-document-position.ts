@@ -1,24 +1,31 @@
 import { nativeDocument } from "../../../global";
 
-const patchCacheWeakMap = new WeakMap<object, unknown>();
+let isPatched = false;
+let prevCompareDocumentPosition: typeof Node.prototype.compareDocumentPosition | undefined;
 
 export function patch() {
   // patch Node.prototype.compareDocumentPosition to avoid type error
-  const prevCompareDocumentPosition = Object.getOwnPropertyDescriptor(
-    Node.prototype,
-    "compareDocumentPosition",
-  )?.value as typeof Node.prototype.compareDocumentPosition;
-  if (!patchCacheWeakMap.has(prevCompareDocumentPosition)) {
-    const compareDocumentPosition = function compareDocumentPosition(this: Node, node: Node) {
+  if (!isPatched) {
+    prevCompareDocumentPosition = Object.getOwnPropertyDescriptor(
+      Node.prototype,
+      "compareDocumentPosition",
+    )?.value as typeof Node.prototype.compareDocumentPosition;
+    const rawCompareDocumentPosition = prevCompareDocumentPosition;
+    Node.prototype.compareDocumentPosition = function compareDocumentPosition(
+      this: Node,
+      node: Node,
+    ) {
       const realNode = node instanceof Document ? nativeDocument : node;
-      return prevCompareDocumentPosition.call(this, realNode);
+      return rawCompareDocumentPosition.call(this, realNode);
     };
-    Node.prototype.compareDocumentPosition = compareDocumentPosition;
-    patchCacheWeakMap.set(prevCompareDocumentPosition, compareDocumentPosition);
+    isPatched = true;
   }
 
   return function free() {
-    Node.prototype.compareDocumentPosition = prevCompareDocumentPosition;
-    patchCacheWeakMap.delete(prevCompareDocumentPosition);
+    if (isPatched && prevCompareDocumentPosition) {
+      Node.prototype.compareDocumentPosition = prevCompareDocumentPosition;
+      prevCompareDocumentPosition = undefined;
+      isPatched = false;
+    }
   };
 }
